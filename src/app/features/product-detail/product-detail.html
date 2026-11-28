@@ -1,0 +1,139 @@
+<section class="container detail">
+  @if (product(); as item) {
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a routerLink="/catalogo">Catálogo</a>
+      @for (category of categoryPath(); track category.id) {
+        <span aria-hidden="true">›</span>
+        <a routerLink="/catalogo" [queryParams]="{ categoria: category.slug }">
+          {{ category.name }}
+        </a>
+      }
+    </nav>
+
+    <div class="panel detail__grid">
+      <div class="detail__media">
+        <app-smart-image
+          [src]="item.imageUrl"
+          [alt]="item.name"
+          [label]="item.name"
+          loading="eager"
+        />
+      </div>
+
+      <div class="detail__info">
+        <span [class]="'badge badge--' + item.status">{{ statusLabels[item.status] }}</span>
+        <h1 class="detail__name">{{ item.name }}</h1>
+        <p class="detail__desc">{{ item.description }}</p>
+
+        <div class="detail__block">
+          <span class="eyebrow">Colores disponibles</span>
+          <div class="colors">
+            @for (color of item.colors; track color) {
+              <span class="dot" [style.background]="color"></span>
+            }
+          </div>
+        </div>
+
+        <div class="detail__prices">
+          <div class="price-box">
+            <small>
+              {{ item.personalizationType === 'per_character' ? 'Precio por tecla' : 'Precio individual' }}
+            </small>
+            <strong>{{ item.price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+          </div>
+          @if (item.wholesalePrice && item.wholesaleMinQty) {
+            <div class="price-box price-box--wholesale">
+              <small>
+                Mayoreo desde {{ item.wholesaleMinQty }}
+                {{ item.personalizationType === 'per_character' ? 'teclas' : 'piezas' }}
+              </small>
+              <strong>
+                {{ item.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+                {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}
+              </strong>
+            </div>
+          }
+        </div>
+
+        @if (item.status === 'agotado') {
+          <p class="notice">
+            Este producto está agotado por el momento. Escríbenos para saber cuándo vuelve a
+            estar disponible.
+          </p>
+        } @else {
+          @if (item.status === 'personalizable' && item.personalizationType === 'none') {
+            <p class="notice">
+              Este producto se puede personalizar. Cuéntanos tu idea por WhatsApp.
+            </p>
+          }
+
+          @if (personalization(); as custom) {
+            <div class="custom-field">
+              <label class="custom-field__label" for="customText">{{ custom.label }}</label>
+              <input
+                id="customText"
+                class="custom-field__input"
+                type="text"
+                autocomplete="off"
+                aria-describedby="customHint"
+                [attr.maxlength]="custom.maxLength"
+                [placeholder]="custom.type === 'per_character' ? 'Ej. ANA' : 'Escribe aquí'"
+                [value]="customText()"
+                (input)="onTextInput($event)"
+              />
+              <small id="customHint" class="custom-field__hint">
+                @if (!cleanText()) {
+                  Escribe el nombre para poder agregarlo al carrito.
+                } @else if (custom.type === 'per_character') {
+                  {{ keysCount() }} {{ keysCount() === 1 ? 'tecla' : 'teclas' }} (una por letra,
+                  sin contar espacios).
+                } @else {
+                  Máximo {{ custom.maxLength }} caracteres.
+                }
+              </small>
+            </div>
+          }
+
+          @if (piecesToAdd() > 0 && missingForWholesale() > 0) {
+            <p class="notice">
+              Agrega {{ missingForWholesale() }} {{ pieceWord(missingForWholesale()) }} más para
+              pagar el precio de mayoreo
+              ({{ item.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+              {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}).
+            </p>
+          }
+        }
+
+        <div class="detail__actions">
+          @if (item.status !== 'agotado') {
+            <app-quantity-stepper [quantity]="quantity()" (quantityChange)="setQuantity($event)" />
+          }
+          <button
+            class="btn btn--primary"
+            type="button"
+            [disabled]="!canAdd()"
+            (click)="addToCart()"
+          >
+            @if (item.status === 'agotado') {
+              Agotado
+            } @else if (added()) {
+              Agregado ✓
+            } @else {
+              Agregar al carrito
+            }
+          </button>
+          <a class="btn btn--secondary" [href]="whatsappUrl()" target="_blank" rel="noopener">
+            Preguntar por WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="panel empty">
+      <span class="empty__glyph" aria-hidden="true">✿</span>
+      <h1>Producto no encontrado</h1>
+      <p>Puede que ya no esté disponible o que el enlace sea incorrecto.</p>
+      <a class="btn btn--primary" routerLink="/catalogo">Volver al catálogo</a>
+    </div>
+  }
+</section>

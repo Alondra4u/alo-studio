@@ -1,0 +1,78 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(156, 110, 146, 0.16); }
+
+.card__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--pale);
+}
+.card__media app-smart-image { transition: transform 0.4s; }
+.card:hover .card__media app-smart-image { transform: scale(1.04); }
+
+.badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  box-shadow: var(--shadow-sm);
+}
+.badge--disponible { background: var(--mint); color: #2f6f52; }
+.badge--bajo_pedido { background: var(--lavender); color: #5b47b0; }
+.badge--personalizable { background: var(--pale); color: var(--dark); }
+.badge--agotado { background: #efeaec; color: #6f6168; }
+
+.card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.6rem;
+  padding: 1.1rem 1.2rem 1.3rem;
+}
+.card__name { font-size: 1.1rem; letter-spacing: -0.4px; }
+.card__name a { transition: color 0.2s; }
+.card__name a:hover { color: var(--dark); }
+.card__desc { font-size: 13px; color: var(--muted); }
+
+.card__colors { display: flex; gap: 0.4rem; }
+.dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(57, 50, 58, 0.18);
+}
+
+.card__prices { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.price { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.8px; color: var(--dark); }
+.price small {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.wholesale {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--mint);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #2f6f52;
+}

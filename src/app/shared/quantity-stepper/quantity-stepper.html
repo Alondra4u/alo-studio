@@ -1,0 +1,17 @@
+<div class="stepper" role="group" aria-label="Cantidad">
+  <button type="button" aria-label="Quitar una pieza" [disabled]="quantity() <= 1" (click)="decrease()">
+    −
+  </button>
+  <input
+    type="number"
+    min="1"
+    [max]="max"
+    inputmode="numeric"
+    aria-label="Cantidad"
+    [value]="quantity()"
+    (change)="onInput($event)"
+  />
+  <button type="button" aria-label="Agregar una pieza" [disabled]="quantity() >= max" (click)="increase()">
+    +
+  </button>
+</div>

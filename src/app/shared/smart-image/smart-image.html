@@ -1,0 +1,10 @@
+@if (showImage()) {
+  <img [src]="src()" [alt]="alt()" [attr.loading]="loading()" (error)="failedSrc.set(src())" />
+} @else {
+  <div class="placeholder" role="img" [attr.aria-label]="alt()">
+    <span class="placeholder__glyph" aria-hidden="true">✿</span>
+    @if (label()) {
+      <span class="placeholder__label">{{ label() }}</span>
+    }
+  </div>
+}

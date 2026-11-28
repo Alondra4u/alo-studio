@@ -1,1 +1,140 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --pink: #d982a8;
+  --dark: #a64f78;
+  --pale: #fff0f6;
+  --lavender: #eee9ff;
+  --mint: #e7f5ee;
+  --ink: #39323a;
+  --muted: #817781;
+  --line: #f0e5ec;
+  --shadow: 0 14px 42px rgba(119, 70, 96, 0.09);
+  --shadow-sm: 0 4px 14px rgba(185, 137, 163, 0.12);
+  --font: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--ink);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(ellipse at 10% 0%, #ffeaf4 0, transparent 30%),
+    radial-gradient(ellipse at 90% 12%, #eee9ff 0, transparent 28%),
+    linear-gradient(180deg, #fffafc, #fbf9ff 60%, #f8fffb);
+}
+
+h1, h2, h3 {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.8px;
+}
+
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+
+.container {
+  width: min(1200px, 100% - 2rem);
+  margin-inline: auto;
+}
+
+.section { padding: 3.5rem 0; }
+
+.section__head {
+  max-width: 560px;
+  margin-bottom: 2rem;
+}
+.section__title { margin-top: 0.4rem; font-size: clamp(1.7rem, 3.4vw, 2.3rem); }
+.section__subtitle { margin-top: 0.6rem; color: var(--muted); }
+
+.eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--dark);
+}
+
+.pill {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid #f0dce7;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--dark);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  box-shadow: var(--shadow-sm);
+}
+
+.panel {
+  padding: 25px;
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.93);
+  box-shadow: var(--shadow);
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(140deg, #ffe5f0, #f0eaff);
+  box-shadow: inset 0 0 0 1px #f4dbe9;
+  color: #a35479;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+}
+.btn:hover { transform: translateY(-1px); filter: brightness(1.02); }
+.btn--primary {
+  background: linear-gradient(135deg, #d982a8, #c46e97);
+  color: #fff;
+  box-shadow: 0 6px 15px rgba(217, 130, 168, 0.27);
+}
+.btn--secondary {
+  background: #f7f0f5;
+  border: 1px solid #f0e4ec;
+  color: #765b6a;
+}
+.btn--small { padding: 10px 16px; font-size: 13px; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; filter: none; }
+
+:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,130 @@
+<!-- HERO -->
+<section id="inicio" class="container hero-wrap">
+  <div class="hero">
+    <div class="hero__content">
+      <span class="pill">Impresión 3D hecha con cariño</span>
+      <h1 class="hero__title">Pequeñas ideas, <span>grandes detalles.</span></h1>
+      <p class="hero__text">
+        Llaveros, lámparas, figuras y objetos coleccionables hechos en 3D.
+        Diseños tiernos, personalizados y de muy buena calidad.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" routerLink="/catalogo">Explorar catálogo</a>
+        <a class="btn btn--secondary" routerLink="/" fragment="personalizados">
+          Productos personalizados
+        </a>
+      </div>
+    </div>
+
+    <div class="hero__media">
+      <div class="hero__frame">
+        <app-smart-image
+          src="/hero.jpg"
+          alt="Productos de Alo Studio impresos en 3D"
+          label="Alo Studio"
+          loading="eager"
+        />
+      </div>
+      <span class="hero__chip hero__chip--top">Diseños originales</span>
+      <span class="hero__chip hero__chip--bottom">Hechos bajo pedido</span>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORÍAS -->
+<section id="categorias" class="section">
+  <div class="container">
+    <header class="section__head">
+      <span class="eyebrow">Categorías</span>
+      <h2 class="section__title">Encuentra lo que buscas</h2>
+      <p class="section__subtitle">Explora por tipo de producto.</p>
+    </header>
+
+    <div class="categories">
+      @for (category of categories(); track category.id) {
+        <a class="category" routerLink="/catalogo" [queryParams]="{ categoria: category.slug }">
+          <div class="category__media">
+            <app-smart-image [src]="category.imageUrl" [alt]="category.name" />
+          </div>
+          <span class="category__name">{{ category.name }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- DESTACADOS -->
+<section id="destacados" class="section">
+  <div class="container">
+    <header class="section__head">
+      <span class="eyebrow">Destacados</span>
+      <h2 class="section__title">Favoritos de Alo Studio</h2>
+      <p class="section__subtitle">Algunas de nuestras piezas más queridas.</p>
+      <a class="btn btn--secondary btn--small" style="margin-top: 1rem" routerLink="/catalogo">
+        Ver todo el catálogo
+      </a>
+    </header>
+
+    <div class="products">
+      @for (product of featuredProducts(); track product.id) {
+        <app-product-card [product]="product" />
+      }
+    </div>
+  </div>
+</section>
+
+<!-- PERSONALIZACIÓN -->
+<section id="personalizados" class="section">
+  <div class="container">
+    <div class="panel custom">
+      <div class="custom__text">
+        <span class="eyebrow">Personalizados</span>
+        <h2 class="section__title">Tu idea, hecha pieza</h2>
+        <p class="custom__intro">
+          Algunos de nuestros productos pueden personalizarse. Ideal para regalos,
+          eventos y recuerdos.
+        </p>
+
+        <ol class="steps">
+          @for (step of customSteps; track step.title; let i = $index) {
+            <li class="step">
+              <span class="num">{{ i + 1 }}</span>
+              <div>
+                <strong>{{ step.title }}</strong>
+                <p>{{ step.text }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+
+        <a class="btn btn--primary" [href]="whatsappUrl" target="_blank" rel="noopener">
+          Cuéntanos tu idea
+        </a>
+      </div>
+
+      <div class="custom__media">
+        <app-smart-image src="/custom.jpg" alt="Producto personalizado" label="Personalizados" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VENTAJAS -->
+<section class="section">
+  <div class="container">
+    <header class="section__head">
+      <span class="eyebrow">¿Por qué Alo Studio?</span>
+      <h2 class="section__title">Hecho con detalle</h2>
+    </header>
+
+    <div class="advantages">
+      @for (advantage of advantages; track advantage.title) {
+        <article class="panel advantage">
+          <span class="num" aria-hidden="true">{{ advantage.glyph }}</span>
+          <h3>{{ advantage.title }}</h3>
+          <p>{{ advantage.text }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>

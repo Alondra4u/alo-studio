@@ -1,0 +1,31 @@
+<footer class="footer">
+  <div class="container footer__grid">
+    <div>
+      <p class="footer__brand">{{ config.brandName }}</p>
+      <p class="footer__slogan">{{ config.slogan }}</p>
+    </div>
+
+    <div>
+      <h3>Navegación</h3>
+      <a routerLink="/">Inicio</a>
+      <a routerLink="/catalogo">Catálogo</a>
+      <a routerLink="/" fragment="categorias">Categorías</a>
+      <a routerLink="/" fragment="personalizados">Personalizados</a>
+    </div>
+
+    <div>
+      <h3>Contacto</h3>
+      <a [href]="whatsappUrl" target="_blank" rel="noopener">WhatsApp</a>
+      <a [href]="'mailto:' + config.email">{{ config.email }}</a>
+    </div>
+
+    <div>
+      <h3>Síguenos</h3>
+      <a [href]="config.instagramUrl" target="_blank" rel="noopener">Instagram</a>
+      <a [href]="config.facebookUrl" target="_blank" rel="noopener">Facebook</a>
+      <a [href]="config.tiktokUrl" target="_blank" rel="noopener">TikTok</a>
+    </div>
+  </div>
+
+  <p class="footer__bottom">© {{ year }} {{ config.brandName }}. Todos los derechos reservados.</p>
+</footer>

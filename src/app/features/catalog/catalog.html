@@ -1,0 +1,92 @@
+<section class="container catalog">
+  <header class="catalog__head">
+    <span class="eyebrow">Catálogo</span>
+    <h1 class="catalog__title">{{ selectedCategory()?.name ?? 'Todo el catálogo' }}</h1>
+  </header>
+
+  <div class="panel filters">
+    <label class="search">
+      <span class="search__label">Buscar producto</span>
+      <input
+        type="search"
+        placeholder="Ej. llavero, lámpara, gatito..."
+        [value]="searchText()"
+        (input)="onSearch($event)"
+      />
+    </label>
+
+    <div class="chips" role="group" aria-label="Categorías">
+      <a
+        class="chip"
+        routerLink="/catalogo"
+        [queryParams]="{ categoria: null }"
+        queryParamsHandling="merge"
+        [class.chip--active]="!selectedCategory()"
+      >
+        Todos
+      </a>
+      @for (category of topLevelCategories(); track category.id) {
+        <a
+          class="chip"
+          routerLink="/catalogo"
+          [queryParams]="{ categoria: category.slug }"
+          queryParamsHandling="merge"
+          [class.chip--active]="activeTopCategory()?.id === category.id"
+        >
+          {{ category.name }}
+        </a>
+      }
+    </div>
+
+    @if (subcategories().length) {
+      <div class="chips chips--sub" role="group" aria-label="Subcategorías">
+        <a
+          class="chip chip--sub"
+          routerLink="/catalogo"
+          [queryParams]="{ categoria: activeTopCategory()?.slug }"
+          queryParamsHandling="merge"
+          [class.chip--active]="selectedCategory()?.id === activeTopCategory()?.id"
+        >
+          Todo {{ activeTopCategory()?.name }}
+        </a>
+        @for (sub of subcategories(); track sub.id) {
+          <a
+            class="chip chip--sub"
+            routerLink="/catalogo"
+            [queryParams]="{ categoria: sub.slug }"
+            queryParamsHandling="merge"
+            [class.chip--active]="selectedCategory()?.id === sub.id"
+          >
+            {{ sub.name }}
+          </a>
+        }
+      </div>
+    }
+  </div>
+
+  <p class="catalog__count" aria-live="polite">
+    @if (results().length === 1) {
+      1 producto
+    } @else {
+      {{ results().length }} productos
+    }
+    @if (searchText().trim()) {
+      para “{{ searchText().trim() }}”
+    }
+  </p>
+
+  @if (results().length) {
+    <div class="products">
+      @for (product of results(); track product.id) {
+        <app-product-card [product]="product" />
+      }
+    </div>
+  } @else {
+    <div class="panel empty">
+      <span class="empty__glyph" aria-hidden="true">✿</span>
+      <h2>No encontramos productos</h2>
+      <p>Prueba con otra palabra o explora otra categoría.</p>
+      <a class="btn btn--primary" routerLink="/catalogo">Ver todo el catálogo</a>
+    </div>
+  }
+</section>

@@ -1,0 +1,53 @@
+<article class="card">
+  <a
+    class="card__media"
+    [routerLink]="['/producto', product().slug]"
+    [attr.aria-label]="'Ver ' + product().name"
+  >
+    <app-smart-image [src]="product().imageUrl" [alt]="product().name" [label]="product().name" />
+    <span [class]="'badge badge--' + product().status">
+      {{ statusLabels[product().status] }}
+    </span>
+  </a>
+
+  <div class="card__body">
+    <h3 class="card__name">
+      <a [routerLink]="['/producto', product().slug]">{{ product().name }}</a>
+    </h3>
+    <p class="card__desc">{{ product().description }}</p>
+
+    <div class="card__colors" aria-label="Colores disponibles">
+      @for (color of product().colors; track color) {
+        <span class="dot" [style.background]="color"></span>
+      }
+    </div>
+
+    <div class="card__prices">
+      <span class="price">
+        {{ product().price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+        @if (perCharacter()) {
+          <small>por tecla</small>
+        }
+      </span>
+      @if (product().wholesalePrice && product().wholesaleMinQty) {
+        <span class="wholesale">
+          Mayoreo {{ product().wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+          {{ perCharacter() ? 'por tecla' : 'c/u' }}
+          desde {{ product().wholesaleMinQty }} {{ perCharacter() ? 'teclas' : 'piezas' }}
+        </span>
+      }
+    </div>
+
+    @if (product().status === 'agotado') {
+      <button class="btn btn--primary btn--small" type="button" disabled>Agotado</button>
+    } @else if (needsPersonalization()) {
+      <a class="btn btn--primary btn--small" [routerLink]="['/producto', product().slug]">
+        Personalizar
+      </a>
+    } @else {
+      <button class="btn btn--primary btn--small" type="button" (click)="addToCart()">
+        {{ added() ? 'Agregado ✓' : 'Agregar al carrito' }}
+      </button>
+    }
+  </div>
+</article>

@@ -1,0 +1,140 @@
+<section class="container cart">
+  <header class="cart__head">
+    <span class="eyebrow">Carrito</span>
+    <h1 class="cart__title">Tu pedido</h1>
+  </header>
+
+  @if (cart.isEmpty()) {
+    <div class="panel empty">
+      <span class="empty__glyph" aria-hidden="true">✿</span>
+      <h2>Tu carrito está vacío</h2>
+      <p>Explora el catálogo y agrega los productos que te gusten.</p>
+      <a class="btn btn--primary" routerLink="/catalogo">Ver catálogo</a>
+    </div>
+  } @else {
+    <div class="cart__layout">
+      <div class="panel lines">
+        @for (line of cart.lines(); track line.key) {
+          <article class="line">
+            <a class="line__media" [routerLink]="['/producto', line.product.slug]">
+              <app-smart-image
+                [src]="line.product.imageUrl"
+                [alt]="line.product.name"
+                [label]="line.product.name"
+              />
+            </a>
+
+            <div class="line__info">
+              <a class="line__name" [routerLink]="['/producto', line.product.slug]">
+                {{ line.product.name }}
+              </a>
+
+              @if (line.customText) {
+                <p class="line__price">
+                  <strong>{{ line.product.personalizationLabel ?? 'Nombre' }}: {{ line.customText }}</strong>
+                  @if (isPerCharacter(line)) {
+                    · {{ line.piecesPerUnit }} {{ pieceWord(line, line.piecesPerUnit) }}
+                  }
+                </p>
+              }
+
+              <p class="line__price">
+                {{ line.unitPrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+                {{ isPerCharacter(line) ? 'por tecla' : 'c/u' }}
+                <span [class]="'tag tag--' + line.priceType">
+                  {{ line.priceType === 'mayoreo' ? 'Precio mayoreo' : 'Precio normal' }}
+                </span>
+              </p>
+
+              @if (line.piecesToWholesale > 0) {
+                <p class="line__hint">
+                  Agrega {{ line.piecesToWholesale }} {{ pieceWord(line, line.piecesToWholesale) }}
+                  más de este producto y paga
+                  {{ line.product.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+                  {{ isPerCharacter(line) ? 'por tecla' : 'c/u' }}
+                </p>
+              }
+            </div>
+
+            <app-quantity-stepper
+              [quantity]="line.quantity"
+              (quantityChange)="cart.setQuantity(line.key, $event)"
+            />
+
+            <div class="line__total">
+              <strong>{{ line.subtotal | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</strong>
+              <button class="link-btn" type="button" (click)="cart.remove(line.key)">
+                Eliminar
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+
+      <aside class="panel summary">
+        <h2>Resumen</h2>
+
+        <dl class="summary__rows">
+          <div>
+            <dt>Total de piezas</dt>
+            <dd>{{ cart.totalPieces() }}</dd>
+          </div>
+          @if (cart.totalSavings() > 0) {
+            <div class="summary__saving">
+              <dt>Ahorro por mayoreo</dt>
+              <dd>−{{ cart.totalSavings() | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</dd>
+            </div>
+          }
+          <div class="summary__total">
+            <dt>Total</dt>
+            <dd>{{ cart.total() | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</dd>
+          </div>
+        </dl>
+
+        <div class="field">
+          <label for="customerName">Tu nombre (opcional)</label>
+          <input
+            id="customerName"
+            type="text"
+            autocomplete="name"
+            maxlength="40"
+            [value]="customerName()"
+            (input)="onNameInput($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="orderNotes">Notas del pedido (opcional)</label>
+          <textarea
+            id="orderNotes"
+            rows="3"
+            maxlength="300"
+            placeholder="Colores preferidos, fecha en que lo necesitas, etc."
+            [value]="notes()"
+            (input)="onNotesInput($event)"
+          ></textarea>
+        </div>
+
+        @if (tooLong()) {
+          <p class="notice">
+            Tu pedido es muy largo para enviarlo en un solo mensaje. Divídelo en dos pedidos o
+            escríbenos directamente.
+          </p>
+          <button class="btn btn--primary" type="button" disabled>
+            Realizar pedido por WhatsApp
+          </button>
+        } @else {
+          <a class="btn btn--primary" [href]="whatsappUrl()" target="_blank" rel="noopener">
+            Realizar pedido por WhatsApp
+          </a>
+          <p class="summary__note">
+            Se abrirá WhatsApp con tu pedido listo. Revisa el mensaje y envíalo.
+          </p>
+        }
+
+        <a class="btn btn--secondary" routerLink="/catalogo">Seguir comprando</a>
+        <button class="link-btn" type="button" (click)="clearCart()">Vaciar carrito</button>
+      </aside>
+    </div>
+  }
+</section>
