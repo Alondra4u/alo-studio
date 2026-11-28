@@ -1,29 +1,31 @@
-<app-navbar />
+@if (!inAdmin()) {
+  <app-navbar />
+}
+
 <main>
-  @switch (catalog.status()) {
-    @case ('loading') {
-      <div class="container state">
-        <div class="panel state__box" aria-live="polite">
-          <span class="state__glyph" aria-hidden="true">✿</span>
-          <p>Cargando catálogo…</p>
-        </div>
+  @if (!inAdmin() && catalog.status() === 'loading') {
+    <div class="container state">
+      <div class="panel state__box" aria-live="polite">
+        <span class="state__glyph" aria-hidden="true">✿</span>
+        <p>Cargando catálogo…</p>
       </div>
-    }
-    @case ('error') {
-      <div class="container state">
-        <div class="panel state__box" role="alert">
-          <span class="state__glyph state__glyph--still" aria-hidden="true">✿</span>
-          <h2>No pudimos cargar el catálogo</h2>
-          <p>Revisa tu conexión e inténtalo de nuevo.</p>
-          <button class="btn btn--primary" type="button" (click)="catalog.load()">
-            Reintentar
-          </button>
-        </div>
+    </div>
+  } @else if (!inAdmin() && catalog.status() === 'error') {
+    <div class="container state">
+      <div class="panel state__box" role="alert">
+        <span class="state__glyph state__glyph--still" aria-hidden="true">✿</span>
+        <h2>No pudimos cargar el catálogo</h2>
+        <p>Revisa tu conexión e inténtalo de nuevo.</p>
+        <button class="btn btn--primary" type="button" (click)="catalog.load()">
+          Reintentar
+        </button>
       </div>
-    }
-    @default {
-      <router-outlet />
-    }
+    </div>
+  } @else {
+    <router-outlet />
   }
 </main>
-<app-footer />
+
+@if (!inAdmin()) {
+  <app-footer />
+}

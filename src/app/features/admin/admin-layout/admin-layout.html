@@ -1,0 +1,28 @@
+<header class="bar">
+  <div class="container bar__inner">
+    <div class="bar__brand">
+      <span class="bar__logo" aria-hidden="true">✿</span>
+      <div>
+        <strong>Alo Studio</strong>
+        <small>Administración</small>
+      </div>
+    </div>
+
+    <nav class="bar__nav" aria-label="Administración">
+      <a routerLink="/admin/productos" routerLinkActive="active">Productos</a>
+      <a routerLink="/admin/categorias" routerLinkActive="active">Categorías</a>
+    </nav>
+
+    <div class="bar__user">
+      <span class="bar__email">{{ email() }}</span>
+      <a class="btn btn--secondary btn--small" routerLink="/" target="_blank">Ver tienda</a>
+      <button class="btn btn--secondary btn--small" type="button" (click)="signOut()">
+        Cerrar sesión
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="container content">
+  <router-outlet />
+</div>

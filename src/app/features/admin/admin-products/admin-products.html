@@ -1,0 +1,52 @@
+<header class="head">
+  <div>
+    <span class="eyebrow">Administración</span>
+    <h1 class="head__title">Productos</h1>
+  </div>
+</header>
+
+@if (state() === 'loading') {
+  <div class="panel box"><p>Cargando productos…</p></div>
+} @else if (state() === 'error') {
+  <div class="panel box" role="alert">
+    <p>No se pudieron cargar los productos.</p>
+    <button class="btn btn--primary btn--small" type="button" (click)="load()">Reintentar</button>
+  </div>
+} @else {
+  <p class="note">
+    {{ products().length }} productos (incluye los ocultos). Por ahora es una vista de
+    lectura; en el siguiente paso podrás crear y editar.
+  </p>
+
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Categoría</th>
+          <th>Precio</th>
+          <th>Estado</th>
+          <th>Visible</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (product of products(); track product.id) {
+          <tr [class.row--hidden]="!product.is_active">
+            <td>
+              <strong>{{ product.name }}</strong>
+              <small>{{ product.slug }}</small>
+            </td>
+            <td>{{ categoryName(product.category_id) }}</td>
+            <td>{{ product.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</td>
+            <td>{{ statusLabels[product.status] }}</td>
+            <td>
+              <span [class]="'chip ' + (product.is_active ? 'chip--on' : 'chip--off')">
+                {{ product.is_active ? 'Visible' : 'Oculto' }}
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

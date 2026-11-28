@@ -92,13 +92,18 @@ export class CatalogService {
   }
 
   /** Carga categorías y productos activos desde Supabase. */
+    /** Carga categorías y productos activos desde Supabase. */
   async load(): Promise<void> {
     this.status.set('loading');
 
     try {
       const [categoriesResult, productsResult] = await Promise.all([
-        supabase.from('categories').select(CATEGORY_COLUMNS).order('sort_order'),
-        supabase.from('products').select(PRODUCT_COLUMNS).order('id'),
+        supabase
+          .from('categories')
+          .select(CATEGORY_COLUMNS)
+          .eq('is_active', true)
+          .order('sort_order'),
+        supabase.from('products').select(PRODUCT_COLUMNS).eq('is_active', true).order('id'),
       ]);
 
       if (categoriesResult.error || productsResult.error) {
@@ -107,8 +112,16 @@ export class CatalogService {
         return;
       }
 
-      this.allCategories.set(((categoriesResult.data ?? []) as unknown as CategoryRow[]).map(toCategory));
-      this.allProducts.set(((productsResult.data ?? []) as unknown as ProductRow[]).map(toProduct));
+      const categories = ((categoriesResult.data ?? []) as unknown as CategoryRow[]).map(toCategory);
+
+      // Un producto solo se muestra si su categoría está activa.
+      const visibleCategoryIds = new Set(categories.map((category) => category.id));
+      const products = ((productsResult.data ?? []) as unknown as ProductRow[])
+        .filter((row) => visibleCategoryIds.has(row.category_id))
+        .map(toProduct);
+
+      this.allCategories.set(categories);
+      this.allProducts.set(products);
       this.status.set('ready');
     } catch (error) {
       console.error('Error al cargar el catálogo:', error);

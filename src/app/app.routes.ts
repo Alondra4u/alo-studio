@@ -9,5 +9,9 @@ export const routes: Routes = [
   { path: 'catalogo', component: Catalog, title: 'Catálogo · Alo Studio' },
   { path: 'producto/:slug', component: ProductDetail, title: 'Producto · Alo Studio' },
   { path: 'carrito', component: Cart, title: 'Carrito · Alo Studio' },
+  {
+    path: 'admin',
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];
