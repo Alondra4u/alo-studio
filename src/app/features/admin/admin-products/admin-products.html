@@ -3,50 +3,212 @@
     <span class="eyebrow">Administración</span>
     <h1 class="head__title">Productos</h1>
   </div>
+  <button class="btn btn--primary btn--small" type="button" disabled title="Disponible en el siguiente paso">
+    + Nuevo producto
+  </button>
 </header>
 
-@if (state() === 'loading') {
+@if (state() === 'loading' || state() === 'idle') {
   <div class="panel box"><p>Cargando productos…</p></div>
 } @else if (state() === 'error') {
   <div class="panel box" role="alert">
     <p>No se pudieron cargar los productos.</p>
-    <button class="btn btn--primary btn--small" type="button" (click)="load()">Reintentar</button>
+    <button class="btn btn--primary btn--small" type="button" (click)="reload()">Reintentar</button>
   </div>
 } @else {
-  <p class="note">
-    {{ products().length }} productos (incluye los ocultos). Por ahora es una vista de
-    lectura; en el siguiente paso podrás crear y editar.
+  <!-- FILTROS -->
+  <div class="panel filters">
+    <label class="search">
+      <span class="search__label">Buscar producto</span>
+      <input
+        type="search"
+        placeholder="Ej. llavero, lámpara, gatito..."
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </label>
+
+    <div class="chips" role="group" aria-label="Categorías">
+      <button
+        type="button"
+        class="chip"
+        [class.chip--active]="selectedId() === null"
+        (click)="selectCategory(null)"
+      >
+        Todos <span class="chip__count">{{ quickCounts().all }}</span>
+      </button>
+      @for (category of topCategories(); track category.id) {
+        <button
+          type="button"
+          class="chip"
+          [class.chip--active]="activeTop()?.id === category.id"
+          [class.chip--off]="!category.isActive"
+          (click)="selectCategory(category.id)"
+        >
+          {{ category.name }} <span class="chip__count">{{ counts().get(category.id) ?? 0 }}</span>
+        </button>
+      }
+    </div>
+
+    @if (activeTop(); as top) {
+      @if (subcategories().length) {
+        <div class="chips chips--sub" role="group" aria-label="Subcategorías">
+          <button
+            type="button"
+            class="chip chip--sub"
+            [class.chip--active]="selectedId() === top.id"
+            (click)="selectCategory(top.id)"
+          >
+            Todo {{ top.name }} <span class="chip__count">{{ counts().get(top.id) ?? 0 }}</span>
+          </button>
+          @for (sub of subcategories(); track sub.id) {
+            <button
+              type="button"
+              class="chip chip--sub"
+              [class.chip--active]="selectedId() === sub.id"
+              [class.chip--off]="!sub.isActive"
+              (click)="selectCategory(sub.id)"
+            >
+              {{ sub.name }} <span class="chip__count">{{ counts().get(sub.id) ?? 0 }}</span>
+            </button>
+          }
+        </div>
+      }
+    }
+
+    <div class="filters__row">
+      <div class="chips" role="group" aria-label="Filtros rápidos">
+        <button type="button" class="chip chip--sub" [class.chip--active]="quick() === 'all'" (click)="setQuick('all')">
+          Todos
+        </button>
+        <button type="button" class="chip chip--sub" [class.chip--active]="quick() === 'hidden'" (click)="setQuick('hidden')">
+          Ocultos <span class="chip__count">{{ quickCounts().hidden }}</span>
+        </button>
+        <button type="button" class="chip chip--sub" [class.chip--active]="quick() === 'soldout'" (click)="setQuick('soldout')">
+          Agotados <span class="chip__count">{{ quickCounts().soldout }}</span>
+        </button>
+        <button type="button" class="chip chip--sub" [class.chip--active]="quick() === 'custom'" (click)="setQuick('custom')">
+          Personalizables <span class="chip__count">{{ quickCounts().custom }}</span>
+        </button>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" [checked]="grouped()" (change)="toggleGrouped()" />
+        Agrupar por categoría
+      </label>
+    </div>
+  </div>
+
+  @if (actionError()) {
+    <p class="alert" role="alert">{{ actionError() }}</p>
+  }
+
+  <p class="note" aria-live="polite">
+    {{ filtered().length }} de {{ quickCounts().all }} productos
+    @if (hasFilters()) {
+      · <button class="link-btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+    }
   </p>
 
-  <div class="panel table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Producto</th>
-          <th>Categoría</th>
-          <th>Precio</th>
-          <th>Estado</th>
-          <th>Visible</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (product of products(); track product.id) {
-          <tr [class.row--hidden]="!product.is_active">
-            <td>
-              <strong>{{ product.name }}</strong>
-              <small>{{ product.slug }}</small>
-            </td>
-            <td>{{ categoryName(product.category_id) }}</td>
-            <td>{{ product.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</td>
-            <td>{{ statusLabels[product.status] }}</td>
-            <td>
-              <span [class]="'chip ' + (product.is_active ? 'chip--on' : 'chip--off')">
-                {{ product.is_active ? 'Visible' : 'Oculto' }}
-              </span>
-            </td>
+  <!-- PLANTILLA DE TABLA (se usa agrupada o en una sola lista) -->
+  <ng-template #productTable let-items let-showCategory="showCategory">
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            @if (showCategory) {
+              <th>Categoría</th>
+            }
+            <th>Precio</th>
+            <th>Estado</th>
+            <th>Visible</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (product of items; track product.id) {
+            <tr [class.row--hidden]="!product.isActive">
+              <td>
+                <div class="product">
+                  <div class="product__thumb">
+                    <app-smart-image [src]="product.imageUrl" [alt]="product.name" />
+                  </div>
+                  <div class="product__info">
+                    <strong>{{ product.name }}</strong>
+                    <small>{{ product.slug }}</small>
+                    <span class="tags">
+                      @if (product.featured) {
+                        <span class="tag">★ Destacado</span>
+                      }
+                      @if (product.personalizationType === 'text') {
+                        <span class="tag">Con nombre</span>
+                      }
+                      @if (product.personalizationType === 'per_character') {
+                        <span class="tag">Por tecla</span>
+                      }
+                    </span>
+                  </div>
+                </div>
+              </td>
+              @if (showCategory) {
+                <td>{{ categoryLabel(product.categoryId) }}</td>
+              }
+              <td>
+                {{ product.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+                @if (product.wholesalePrice) {
+                  <small class="muted">
+                    Mayoreo {{ product.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+                    desde {{ product.wholesaleMinQty }}
+                  </small>
+                }
+              </td>
+                            <td>{{ statusLabel(product.status) }}</td>
+              <td>
+                <div class="visible">
+                  <button
+                    type="button"
+                    class="switch"
+                    role="switch"
+                    [class.switch--on]="product.isActive"
+                    [attr.aria-checked]="product.isActive"
+                    [attr.aria-label]="(product.isActive ? 'Ocultar ' : 'Mostrar ') + product.name"
+                    [disabled]="isSaving(product.id)"
+                    (click)="toggleVisibility(product)"
+                  >
+                    <span class="switch__dot"></span>
+                  </button>
+                  <span class="visible__label">{{ product.isActive ? 'Visible' : 'Oculto' }}</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </ng-template>
+
+  <!-- RESULTADOS -->
+  @if (filtered().length === 0) {
+    <div class="panel box">
+      <p>No hay productos con esos filtros.</p>
+      <button class="btn btn--primary btn--small" type="button" (click)="clearFilters()">
+        Limpiar filtros
+      </button>
+    </div>
+  } @else if (grouped()) {
+    @for (group of groups(); track group.categoryId) {
+      <section class="group">
+        <h2 class="group__title">
+          {{ group.label }} <small>{{ group.products.length }}</small>
+        </h2>
+        <ng-container
+          *ngTemplateOutlet="productTable; context: { $implicit: group.products, showCategory: false }"
+        />
+      </section>
+    }
+  } @else {
+    <ng-container
+      *ngTemplateOutlet="productTable; context: { $implicit: filtered(), showCategory: true }"
+    />
+  }
 }

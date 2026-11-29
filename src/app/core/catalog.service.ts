@@ -92,7 +92,6 @@ export class CatalogService {
   }
 
   /** Carga categorías y productos activos desde Supabase. */
-    /** Carga categorías y productos activos desde Supabase. */
   async load(): Promise<void> {
     this.status.set('loading');
 
