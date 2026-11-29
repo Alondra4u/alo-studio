@@ -37,6 +37,18 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./admin-categories/admin-categories').then((m) => m.AdminCategories),
       },
+      {
+        path: 'categorias/nueva',
+        title: 'Nueva categoría · Administración',
+        loadComponent: () =>
+          import('./admin-category-form/admin-category-form').then((m) => m.AdminCategoryForm),
+      },
+      {
+        path: 'categorias/:id',
+        title: 'Editar categoría · Administración',
+        loadComponent: () =>
+          import('./admin-category-form/admin-category-form').then((m) => m.AdminCategoryForm),
+      },
     ],
   },
 ];

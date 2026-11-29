@@ -1,0 +1,182 @@
+<a class="back" routerLink="/admin/categorias">← Categorías</a>
+
+@if (loadState() === 'loading') {
+  <div class="panel box"><p>Cargando…</p></div>
+} @else if (loadState() === 'notfound') {
+  <div class="panel box">
+    <h1 class="box__title">Categoría no encontrada</h1>
+    <p>Puede que se haya eliminado o que el enlace sea incorrecto.</p>
+    <a class="btn btn--primary btn--small" routerLink="/admin/categorias">Volver a categorías</a>
+  </div>
+} @else if (loadState() === 'error') {
+  <div class="panel box" role="alert">
+    <h1 class="box__title">No se pudo cargar</h1>
+    <p>Revisa tu conexión e inténtalo de nuevo.</p>
+    <a class="btn btn--primary btn--small" routerLink="/admin/categorias">Volver a categorías</a>
+  </div>
+} @else {
+  <form (submit)="save($event)" novalidate>
+    <header class="head">
+      <span class="eyebrow">Administración</span>
+      <h1 class="head__title">
+        {{ editingId() === null ? 'Nueva categoría' : 'Editar categoría' }}
+      </h1>
+    </header>
+
+    @if (submitted() && hasErrors()) {
+      <p class="alert" role="alert">Revisa los campos marcados en rojo.</p>
+    }
+
+    <!-- FOTO -->
+    <section class="panel block">
+      <h2>Foto</h2>
+
+      <div class="photo">
+        <div class="photo__frame">
+          <app-smart-image
+            [src]="shownImage()"
+            [alt]="form().name || 'Foto de la categoría'"
+            label="Sin foto"
+          />
+        </div>
+
+        <div class="photo__side">
+          <small class="hint">
+            Se recorta al centro en formato horizontal (4:3), como se ve en la página de inicio.
+            Solo las categorías principales muestran su foto allí. Acepta JPG, PNG o WebP.
+          </small>
+
+          <div class="photo__actions">
+            <label class="btn btn--secondary btn--small photo__pick">
+              {{ shownImage() ? 'Cambiar foto' : 'Elegir foto' }}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Elegir foto de la categoría"
+                (change)="onFile($event)"
+              />
+            </label>
+
+            @if (shownImage()) {
+              <button type="button" class="btn btn--secondary btn--small" (click)="removeImage()">
+                Quitar foto
+              </button>
+            }
+            @if (imageRemoved() && currentImagePath()) {
+              <button type="button" class="btn btn--secondary btn--small" (click)="restoreImage()">
+                Restaurar foto actual
+              </button>
+            }
+          </div>
+
+          @if (processing()) {
+            <small class="hint">Preparando la foto…</small>
+          }
+          @if (imageError()) {
+            <small class="error">{{ imageError() }}</small>
+          }
+          @if (newImage()) {
+            <small class="hint">La foto nueva se sube al guardar la categoría.</small>
+          }
+          @if (imageRemoved() && !newImage()) {
+            <small class="hint">La foto se quitará al guardar la categoría.</small>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- INFORMACIÓN -->
+    <section class="panel block">
+      <h2>Información</h2>
+
+      <div class="field">
+        <label for="name">Nombre</label>
+        <input id="name" type="text" [value]="form().name" (input)="onName($event)" />
+        @if (submitted() && errors()['name']) {
+          <small class="error">{{ errors()['name'] }}</small>
+        }
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="slug">Enlace</label>
+          <input id="slug" type="text" [value]="form().slug" (input)="onSlug($event)" />
+          <small class="hint">
+            Se usa en la dirección del catálogo: /catalogo?categoria={{ form().slug || '…' }}
+          </small>
+          @if (submitted() && errors()['slug']) {
+            <small class="error">{{ errors()['slug'] }}</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="parent">Categoría principal</label>
+          <select id="parent" [disabled]="hasChildren()" (change)="onParent($event)">
+            <option value="" [selected]="form().parentId === null">
+              Ninguna (es una categoría principal)
+            </option>
+            @for (category of parentOptions(); track category.id) {
+              <option [value]="category.id" [selected]="category.id === form().parentId">
+                Dentro de: {{ category.name }}
+              </option>
+            }
+          </select>
+          @if (hasChildren()) {
+            <small class="hint">
+              Tiene subcategorías, así que se queda como categoría principal.
+            </small>
+          }
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [checked]="form().isActive" (change)="onActive($event)" />
+          Visible en la tienda
+        </label>
+        @if (hasChildren()) {
+          <small class="hint">
+            Si la ocultas, también se ocultan sus subcategorías y todos sus productos.
+          </small>
+        }
+      </div>
+    </section>
+
+    @if (saveError()) {
+      <p class="alert" role="alert">{{ saveError() }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" [disabled]="saving() || processing() || deleting()">
+        {{ saving() ? 'Guardando…' : 'Guardar categoría' }}
+      </button>
+      <a class="btn btn--secondary" routerLink="/admin/categorias">Cancelar</a>
+    </div>
+
+    @if (editingId() !== null) {
+      <section class="panel block danger">
+        <h2>Eliminar categoría</h2>
+
+        @if (deleteBlocker()) {
+          <small class="hint">No se puede eliminar todavía: {{ deleteBlocker() }}</small>
+        } @else {
+          <small class="hint">
+            Se borra la categoría y su foto, y no se puede deshacer. Si solo quieres quitarla de la
+            tienda por un tiempo, desmarca "Visible en la tienda" y guarda.
+          </small>
+        }
+
+        <div>
+          <button
+            type="button"
+            class="btn btn--danger btn--small"
+            [disabled]="deleting() || saving() || !!deleteBlocker()"
+            (click)="deleteCategory()"
+          >
+            {{ deleting() ? 'Eliminando…' : 'Eliminar categoría' }}
+          </button>
+        </div>
+      </section>
+    }
+  </form>
+}

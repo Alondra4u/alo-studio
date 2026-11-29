@@ -111,8 +111,13 @@ export class CatalogService {
         return;
       }
 
-      const categories = ((categoriesResult.data ?? []) as unknown as CategoryRow[]).map(toCategory);
+           const fetched = ((categoriesResult.data ?? []) as unknown as CategoryRow[]).map(toCategory);
 
+      // Una subcategoría solo se muestra si su categoría principal también está activa.
+      const fetchedIds = new Set(fetched.map((category) => category.id));
+      const categories = fetched.filter(
+        (category) => category.parentId === null || fetchedIds.has(category.parentId),
+      );
       // Un producto solo se muestra si su categoría está activa.
       const visibleCategoryIds = new Set(categories.map((category) => category.id));
       const products = ((productsResult.data ?? []) as unknown as ProductRow[])

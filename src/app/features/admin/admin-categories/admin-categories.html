@@ -1,1 +1,176 @@
-<p>admin-categories works!</p>
+<header class="head">
+  <div>
+    <span class="eyebrow">Administración</span>
+    <h1 class="head__title">Categorías</h1>
+  </div>
+  <a class="btn btn--primary btn--small" routerLink="/admin/categorias/nueva">+ Nueva categoría</a>
+</header>
+
+@if (state() === 'loading' || state() === 'idle') {
+  <div class="panel box"><p>Cargando categorías…</p></div>
+} @else if (state() === 'error') {
+  <div class="panel box" role="alert">
+    <p>No se pudieron cargar las categorías.</p>
+    <button class="btn btn--primary btn--small" type="button" (click)="reload()">Reintentar</button>
+  </div>
+} @else {
+  <p class="note">
+    Las categorías principales se muestran en la página de inicio. Ocultar una principal también
+    oculta sus subcategorías y sus productos. Marca las casillas para eliminar varias a la vez.
+  </p>
+
+  @if (actionError()) {
+    <p class="alert" role="alert">{{ actionError() }}</p>
+  }
+
+  @if (bulkNotice(); as notice) {
+    <p [class]="notice.warning ? 'alert' : 'info'" role="status">{{ notice.text }}</p>
+  }
+
+  <!-- FILA (se usa para principales y subcategorías) -->
+  <ng-template #row let-category let-count="count" let-sub="sub" let-first="first" let-last="last">
+    <div
+      class="row"
+      [class.row--sub]="sub"
+      [class.row--off]="!category.isActive"
+      [class.row--selected]="isSelected(category.id)"
+    >
+      <input
+        type="checkbox"
+        class="pick"
+        [checked]="isSelected(category.id)"
+        [attr.aria-label]="'Seleccionar ' + category.name"
+        (change)="toggleSelected(category)"
+      />
+
+      @if (!sub) {
+        <div class="row__thumb">
+          <app-smart-image [src]="category.imageUrl" [alt]="category.name" />
+        </div>
+      }
+
+      <div class="row__info">
+        <a class="row__name" [routerLink]="['/admin/categorias', category.id]">
+          {{ category.name }}
+        </a>
+        <small>
+          {{ count }} {{ count === 1 ? 'producto' : 'productos' }}
+          @if (!category.isActive) {
+            · Oculta
+          }
+        </small>
+      </div>
+
+      <div class="row__tools">
+        <button
+          type="button"
+          class="arrow"
+          aria-label="Subir"
+          [disabled]="first"
+          (click)="move(category, -1)"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          class="arrow"
+          aria-label="Bajar"
+          [disabled]="last"
+          (click)="move(category, 1)"
+        >
+          ↓
+        </button>
+
+        @if (!sub) {
+          <a
+            class="btn btn--secondary btn--small"
+            routerLink="/admin/categorias/nueva"
+            [queryParams]="{ padre: category.id }"
+          >
+            + Subcategoría
+          </a>
+        }
+        <a class="btn btn--secondary btn--small" [routerLink]="['/admin/categorias', category.id]">
+          Editar
+        </a>
+
+        <div class="visible">
+          <button
+            type="button"
+            class="switch"
+            role="switch"
+            [class.switch--on]="category.isActive"
+            [attr.aria-checked]="category.isActive"
+            [attr.aria-label]="(category.isActive ? 'Ocultar ' : 'Mostrar ') + category.name"
+            [disabled]="isSaving(category.id)"
+            (click)="toggle(category)"
+          >
+            <span class="switch__dot"></span>
+          </button>
+          <span class="visible__label">{{ category.isActive ? 'Visible' : 'Oculta' }}</span>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  @if (tree().length === 0) {
+    <div class="panel box">
+      <p>Todavía no hay categorías.</p>
+      <a class="btn btn--primary btn--small" routerLink="/admin/categorias/nueva">
+        Crear la primera
+      </a>
+    </div>
+  }
+
+  @for (item of tree(); track item.category.id; let topFirst = $first; let topLast = $last) {
+    <section class="panel group">
+      <ng-container
+        *ngTemplateOutlet="
+          row;
+          context: {
+            $implicit: item.category,
+            count: item.count,
+            sub: false,
+            first: topFirst,
+            last: topLast
+          }
+        "
+      />
+
+      @for (child of item.subs; track child.category.id; let first = $first; let last = $last) {
+        <ng-container
+          *ngTemplateOutlet="
+            row;
+            context: {
+              $implicit: child.category,
+              count: child.count,
+              sub: true,
+              first: first,
+              last: last
+            }
+          "
+        />
+      }
+    </section>
+  }
+
+  <!-- BARRA DE ACCIONES EN LOTE -->
+  @if (selectedCount() > 0) {
+    <div class="bulkbar" role="region" aria-label="Acciones en lote">
+      <strong>
+        {{ selectedCount() }} {{ selectedCount() === 1 ? 'seleccionada' : 'seleccionadas' }}
+      </strong>
+      <button
+        type="button"
+        class="btn btn--danger btn--small"
+        [disabled]="bulkBusy()"
+        (click)="deleteSelected()"
+      >
+        {{ bulkBusy() ? 'Eliminando…' : 'Eliminar seleccionadas' }}
+      </button>
+      <button type="button" class="btn btn--secondary btn--small" [disabled]="bulkBusy()" (click)="clearSelection()">
+        Cancelar
+      </button>
+    </div>
+  }
+}

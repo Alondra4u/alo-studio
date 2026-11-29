@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { AdminBulkService, describeBulkResult } from '../../../core/admin-bulk.service';
 import { AdminCatalogService } from '../../../core/admin-catalog.service';
 import { categoryPath, childrenOf, descendantIds, flattenCategories } from '../../../core/category-tree';
 import { normalizeText } from '../../../core/text';
 import { AdminProduct } from '../../../models/admin';
 import { PRODUCT_STATUS_LABELS, ProductStatus } from '../../../models/product';
 import { SmartImage } from '../../../shared/smart-image/smart-image';
-import { RouterLink } from '@angular/router';
 
 type QuickFilter = 'all' | 'hidden' | 'soldout' | 'custom';
 
@@ -18,9 +19,9 @@ type QuickFilter = 'all' | 'hidden' | 'soldout' | 'custom';
 })
 export class AdminProducts {
   private readonly catalog = inject(AdminCatalogService);
+  private readonly bulk = inject(AdminBulkService);
 
   protected readonly state = this.catalog.state;
-  protected readonly statusLabels = PRODUCT_STATUS_LABELS;
 
   // Filtros
   protected readonly search = signal('');
@@ -31,6 +32,12 @@ export class AdminProducts {
   // Cambios de visibilidad en curso
   protected readonly savingIds = signal<ReadonlySet<number>>(new Set());
   protected readonly actionError = signal('');
+
+  // Selección para eliminar en lote
+  protected readonly selectMode = signal(false);
+  protected readonly selectedIds = signal<ReadonlySet<number>>(new Set());
+  protected readonly bulkBusy = signal(false);
+  protected readonly bulkNotice = signal<{ text: string; warning: boolean } | null>(null);
 
   private readonly categories = this.catalog.categories;
 
@@ -132,15 +139,25 @@ export class AdminProducts {
     () => this.selectedId() !== null || this.quick() !== 'all' || this.search().trim() !== '',
   );
 
+  /** Marcados que además están a la vista: solo con estos actúan los botones. */
+  protected readonly selectedShown = computed(() =>
+    this.filtered().filter((product) => this.selectedIds().has(product.id)),
+  );
+  protected readonly selectedCount = computed(() => this.selectedShown().length);
+  protected readonly allShownSelected = computed(
+    () => this.filtered().length > 0 && this.selectedCount() === this.filtered().length,
+  );
+
   constructor() {
     void this.catalog.load();
-  }
-    protected statusLabel(status: ProductStatus): string {
-    return PRODUCT_STATUS_LABELS[status];
   }
 
   protected reload(): void {
     void this.catalog.load();
+  }
+
+  protected statusLabel(status: ProductStatus): string {
+    return PRODUCT_STATUS_LABELS[status];
   }
 
   protected categoryLabel(categoryId: number): string {
@@ -192,6 +209,82 @@ export class AdminProducts {
         `No se pudo cambiar la visibilidad de "${product.name}". Revisa tu sesión e inténtalo de nuevo.`,
       );
     }
+  }
+
+  // --- Selección y eliminación en lote ---
+
+  protected startSelecting(): void {
+    this.bulkNotice.set(null);
+    this.selectMode.set(true);
+  }
+
+  protected stopSelecting(): void {
+    this.selectedIds.set(new Set());
+    this.selectMode.set(false);
+  }
+
+  protected isSelected(productId: number): boolean {
+    return this.selectedIds().has(productId);
+  }
+
+  protected toggleSelected(productId: number): void {
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      if (next.has(productId)) {
+        next.delete(productId);
+      } else {
+        next.add(productId);
+      }
+      return next;
+    });
+  }
+
+  protected toggleAllShown(): void {
+    const shown = this.filtered();
+    const selecting = !this.allShownSelected();
+
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      for (const product of shown) {
+        if (selecting) {
+          next.add(product.id);
+        } else {
+          next.delete(product.id);
+        }
+      }
+      return next;
+    });
+  }
+
+  protected async deleteSelected(): Promise<void> {
+    const items = this.selectedShown();
+    if (items.length === 0 || this.bulkBusy()) return;
+
+    const preview = items
+      .slice(0, 5)
+      .map((product) => `• ${product.name}`)
+      .join('\n');
+    const more = items.length > 5 ? `\n… y ${items.length - 5} más` : '';
+
+    const confirmed = confirm(
+      `¿Eliminar ${items.length} ${items.length === 1 ? 'producto' : 'productos'}?\n\n${preview}${more}\n\n` +
+        'También se borran sus fotos y no se puede deshacer.\n' +
+        'Si solo quieres quitarlos de la tienda, mejor ocúltalos.',
+    );
+    if (!confirmed) return;
+
+    this.bulkBusy.set(true);
+    this.bulkNotice.set(null);
+    this.actionError.set('');
+
+    const result = await this.bulk.deleteProducts(items.map((product) => product.id));
+
+    this.bulkBusy.set(false);
+    this.stopSelecting();
+    this.bulkNotice.set({
+      text: describeBulkResult(result, 'producto'),
+      warning: result.skipped.length > 0 || !!result.error,
+    });
   }
 
   private isCustomizable(product: AdminProduct): boolean {

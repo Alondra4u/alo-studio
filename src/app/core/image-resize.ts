@@ -6,10 +6,10 @@ const MAX_SIDE = 1000;
 export class ImageError extends Error {}
 
 /**
- * Recorta la imagen al centro en formato cuadrado, la reduce y la convierte a JPG,
- * que es como se muestra en la tienda.
+ * Recorta la imagen al centro con la proporción pedida (ancho / alto; 1 = cuadrada),
+ * la reduce y la convierte a JPG, que es como se muestra en la tienda.
  */
-export async function prepareProductImage(file: File): Promise<Blob> {
+export async function prepareProductImage(file: File, aspect = 1): Promise<Blob> {
   if (!ACCEPTED_TYPES.includes(file.type)) {
     throw new ImageError('Usa una imagen JPG, PNG o WebP.');
   }
@@ -24,12 +24,21 @@ export async function prepareProductImage(file: File): Promise<Blob> {
     throw new ImageError('No se pudo leer la imagen. Prueba con otra.');
   }
 
-  const side = Math.min(bitmap.width, bitmap.height);
-  const output = Math.min(side, MAX_SIDE);
+  // Zona que se conserva: la más grande posible, centrada y con la proporción pedida.
+  let cropWidth = bitmap.width;
+  let cropHeight = cropWidth / aspect;
+  if (cropHeight > bitmap.height) {
+    cropHeight = bitmap.height;
+    cropWidth = cropHeight * aspect;
+  }
+
+  const scale = Math.min(1, MAX_SIDE / Math.max(cropWidth, cropHeight));
+  const outWidth = Math.max(1, Math.round(cropWidth * scale));
+  const outHeight = Math.max(1, Math.round(cropHeight * scale));
 
   const canvas = document.createElement('canvas');
-  canvas.width = output;
-  canvas.height = output;
+  canvas.width = outWidth;
+  canvas.height = outHeight;
 
   const context = canvas.getContext('2d');
   if (!context) {
@@ -39,17 +48,17 @@ export async function prepareProductImage(file: File): Promise<Blob> {
 
   // Fondo blanco, por si la imagen tiene partes transparentes.
   context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, output, output);
+  context.fillRect(0, 0, outWidth, outHeight);
   context.drawImage(
     bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
+    (bitmap.width - cropWidth) / 2,
+    (bitmap.height - cropHeight) / 2,
+    cropWidth,
+    cropHeight,
     0,
     0,
-    output,
-    output,
+    outWidth,
+    outHeight,
   );
   bitmap.close();
 

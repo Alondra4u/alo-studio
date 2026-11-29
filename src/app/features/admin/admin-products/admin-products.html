@@ -3,7 +3,7 @@
     <span class="eyebrow">Administración</span>
     <h1 class="head__title">Productos</h1>
   </div>
-      <a class="btn btn--primary btn--small" routerLink="/admin/productos/nuevo">+ Nuevo producto</a>
+  <a class="btn btn--primary btn--small" routerLink="/admin/productos/nuevo">+ Nuevo producto</a>
 </header>
 
 @if (state() === 'loading' || state() === 'idle') {
@@ -101,12 +101,31 @@
     <p class="alert" role="alert">{{ actionError() }}</p>
   }
 
-  <p class="note" aria-live="polite">
-    {{ filtered().length }} de {{ quickCounts().all }} productos
-    @if (hasFilters()) {
-      · <button class="link-btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+  @if (bulkNotice(); as notice) {
+    <p [class]="notice.warning ? 'alert' : 'info'" role="status">{{ notice.text }}</p>
+  }
+
+  <div class="toolbar">
+    <p class="note" aria-live="polite">
+      {{ filtered().length }} de {{ quickCounts().all }} productos
+      @if (hasFilters()) {
+        · <button class="link-btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      }
+    </p>
+
+    @if (filtered().length > 0) {
+      @if (selectMode()) {
+        <label class="check">
+          <input type="checkbox" [checked]="allShownSelected()" (change)="toggleAllShown()" />
+          Seleccionar todos los mostrados
+        </label>
+      } @else {
+        <button class="btn btn--secondary btn--small" type="button" (click)="startSelecting()">
+          Seleccionar
+        </button>
+      }
     }
-  </p>
+  </div>
 
   <!-- PLANTILLA DE TABLA (se usa agrupada o en una sola lista) -->
   <ng-template #productTable let-items let-showCategory="showCategory">
@@ -114,6 +133,9 @@
       <table>
         <thead>
           <tr>
+            @if (selectMode()) {
+              <th class="col-pick"><span class="sr-only">Seleccionar</span></th>
+            }
             <th>Producto</th>
             @if (showCategory) {
               <th>Categoría</th>
@@ -125,14 +147,25 @@
         </thead>
         <tbody>
           @for (product of items; track product.id) {
-            <tr [class.row--hidden]="!product.isActive">
+            <tr [class.row--hidden]="!product.isActive" [class.row--selected]="isSelected(product.id)">
+              @if (selectMode()) {
+                <td class="col-pick">
+                  <input
+                    type="checkbox"
+                    class="pick"
+                    [checked]="isSelected(product.id)"
+                    [attr.aria-label]="'Seleccionar ' + product.name"
+                    (change)="toggleSelected(product.id)"
+                  />
+                </td>
+              }
               <td>
                 <div class="product">
                   <div class="product__thumb">
                     <app-smart-image [src]="product.imageUrl" [alt]="product.name" />
                   </div>
                   <div class="product__info">
-                                        <a class="product__link" [routerLink]="['/admin/productos', product.id]">
+                    <a class="product__link" [routerLink]="['/admin/productos', product.id]">
                       <strong>{{ product.name }}</strong>
                     </a>
                     <small>{{ product.slug }}</small>
@@ -162,7 +195,7 @@
                   </small>
                 }
               </td>
-                            <td>{{ statusLabel(product.status) }}</td>
+              <td>{{ statusLabel(product.status) }}</td>
               <td>
                 <div class="visible">
                   <button
@@ -210,5 +243,29 @@
     <ng-container
       *ngTemplateOutlet="productTable; context: { $implicit: filtered(), showCategory: true }"
     />
+  }
+
+  <!-- BARRA DE ACCIONES EN LOTE -->
+  @if (selectMode()) {
+    <div class="bulkbar" role="region" aria-label="Acciones en lote">
+      <strong>
+        @if (selectedCount() === 0) {
+          Marca los productos que quieras eliminar
+        } @else {
+          {{ selectedCount() }} {{ selectedCount() === 1 ? 'seleccionado' : 'seleccionados' }}
+        }
+      </strong>
+      <button
+        type="button"
+        class="btn btn--danger btn--small"
+        [disabled]="bulkBusy() || selectedCount() === 0"
+        (click)="deleteSelected()"
+      >
+        {{ bulkBusy() ? 'Eliminando…' : 'Eliminar seleccionados' }}
+      </button>
+      <button type="button" class="btn btn--secondary btn--small" [disabled]="bulkBusy()" (click)="stopSelecting()">
+        Cancelar
+      </button>
+    </div>
   }
 }

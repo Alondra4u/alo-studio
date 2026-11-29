@@ -88,6 +88,7 @@
 }
 .check input { width: 17px; height: 17px; accent-color: var(--dark); }
 
+/* AVISOS */
 .alert {
   margin-bottom: 1rem;
   padding: 10px 14px;
@@ -98,8 +99,26 @@
   font-weight: 700;
   color: #a03a5c;
 }
+.info {
+  margin-bottom: 1rem;
+  padding: 10px 14px;
+  border: 1px solid #cfe9db;
+  border-radius: 12px;
+  background: #f0faf5;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2f6f52;
+}
 
-.note { margin-bottom: 1rem; font-size: 13px; font-weight: 700; color: var(--muted); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.note { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
 .link-btn {
   padding: 0;
   border: 0;
@@ -140,6 +159,19 @@ th {
 td { padding: 12px 14px; border-top: 1px solid #f4eaf0; vertical-align: middle; }
 .row--hidden td { opacity: 0.55; }
 .row--hidden td:last-child { opacity: 1; }
+.row--selected td { background: #fff7fb; }
+
+.col-pick { width: 44px; padding-right: 0; }
+.pick { width: 18px; height: 18px; accent-color: var(--dark); cursor: pointer; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
 .product { display: flex; align-items: center; gap: 12px; min-width: 240px; }
 .product__thumb {
@@ -153,6 +185,8 @@ td { padding: 12px 14px; border-top: 1px solid #f4eaf0; vertical-align: middle; 
 .product__info { display: grid; gap: 2px; }
 .product__info strong { letter-spacing: -0.2px; }
 .product__info small { font-size: 12px; color: var(--muted); }
+.product__link strong { transition: color 0.2s; }
+.product__link:hover strong { color: var(--dark); text-decoration: underline; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag {
@@ -195,5 +229,26 @@ td { padding: 12px 14px; border-top: 1px solid #f4eaf0; vertical-align: middle; 
   transition: transform 0.2s;
 }
 .switch--on .switch__dot { transform: translateX(18px); }
-.product__link strong { transition: color 0.2s; }
-.product__link:hover strong { color: var(--dark); text-decoration: underline; }
+
+/* BARRA DE ACCIONES EN LOTE */
+.bulkbar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.2rem auto 0;
+  padding: 12px 18px;
+  border: 1px solid #f0dce7;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 30px rgba(119, 70, 96, 0.22);
+}
+.bulkbar strong { font-size: 14px; color: var(--ink); }
+
+.btn--danger { border: 1px solid #e7a3b9; background: #fff; color: #a03a5c; }
+.btn--danger:hover:not(:disabled) { background: #fff1f5; }
