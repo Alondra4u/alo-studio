@@ -195,3 +195,5 @@ td { padding: 12px 14px; border-top: 1px solid #f4eaf0; vertical-align: middle; 
   transition: transform 0.2s;
 }
 .switch--on .switch__dot { transform: translateX(18px); }
+.product__link strong { transition: color 0.2s; }
+.product__link:hover strong { color: var(--dark); text-decoration: underline; }

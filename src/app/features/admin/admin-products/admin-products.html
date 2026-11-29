@@ -3,9 +3,7 @@
     <span class="eyebrow">Administración</span>
     <h1 class="head__title">Productos</h1>
   </div>
-  <button class="btn btn--primary btn--small" type="button" disabled title="Disponible en el siguiente paso">
-    + Nuevo producto
-  </button>
+      <a class="btn btn--primary btn--small" routerLink="/admin/productos/nuevo">+ Nuevo producto</a>
 </header>
 
 @if (state() === 'loading' || state() === 'idle') {
@@ -134,7 +132,9 @@
                     <app-smart-image [src]="product.imageUrl" [alt]="product.name" />
                   </div>
                   <div class="product__info">
-                    <strong>{{ product.name }}</strong>
+                                        <a class="product__link" [routerLink]="['/admin/productos', product.id]">
+                      <strong>{{ product.name }}</strong>
+                    </a>
                     <small>{{ product.slug }}</small>
                     <span class="tags">
                       @if (product.featured) {

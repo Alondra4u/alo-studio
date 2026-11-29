@@ -6,12 +6,13 @@ import { normalizeText } from '../../../core/text';
 import { AdminProduct } from '../../../models/admin';
 import { PRODUCT_STATUS_LABELS, ProductStatus } from '../../../models/product';
 import { SmartImage } from '../../../shared/smart-image/smart-image';
+import { RouterLink } from '@angular/router';
 
 type QuickFilter = 'all' | 'hidden' | 'soldout' | 'custom';
 
 @Component({
   selector: 'app-admin-products',
-  imports: [CurrencyPipe, NgTemplateOutlet, SmartImage],
+  imports: [CurrencyPipe, NgTemplateOutlet, RouterLink, SmartImage],
   templateUrl: './admin-products.html',
   styleUrl: './admin-products.css',
 })

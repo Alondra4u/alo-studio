@@ -1,0 +1,305 @@
+<a class="back" routerLink="/admin/productos">← Productos</a>
+
+@if (loadState() === 'loading') {
+  <div class="panel box"><p>Cargando…</p></div>
+} @else if (loadState() === 'notfound') {
+  <div class="panel box">
+    <h1 class="box__title">Producto no encontrado</h1>
+    <p>Puede que se haya eliminado o que el enlace sea incorrecto.</p>
+    <a class="btn btn--primary btn--small" routerLink="/admin/productos">Volver a productos</a>
+  </div>
+} @else if (loadState() === 'error') {
+  <div class="panel box" role="alert">
+    <h1 class="box__title">No se pudo cargar</h1>
+    <p>Revisa tu conexión e inténtalo de nuevo.</p>
+    <a class="btn btn--primary btn--small" routerLink="/admin/productos">Volver a productos</a>
+  </div>
+} @else {
+  <form (submit)="save($event)" novalidate>
+    <header class="head">
+      <span class="eyebrow">Administración</span>
+      <h1 class="head__title">
+        {{ editingId() === null ? 'Nuevo producto' : 'Editar producto' }}
+      </h1>
+    </header>
+
+    @if (submitted() && hasErrors()) {
+      <p class="alert" role="alert">Revisa los campos marcados en rojo.</p>
+    }
+
+    <!-- INFORMACIÓN -->
+    <section class="panel block">
+      <h2>Información</h2>
+
+      <div class="field">
+        <label for="name">Nombre</label>
+        <input id="name" type="text" [value]="form().name" (input)="onName($event)" />
+        @if (submitted() && errors()['name']) {
+          <small class="error">{{ errors()['name'] }}</small>
+        }
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="slug">Enlace</label>
+          <input id="slug" type="text" [value]="form().slug" (input)="onSlug($event)" />
+          <small class="hint">
+            Se usa en la dirección del producto: /producto/{{ form().slug || '…' }}
+          </small>
+          @if (submitted() && errors()['slug']) {
+            <small class="error">{{ errors()['slug'] }}</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="category">Categoría</label>
+          <select id="category" (change)="onCategory($event)">
+            <option value="" [selected]="form().categoryId === null">Elige una categoría…</option>
+            @for (item of categoryOptions(); track item.category.id) {
+              <option [value]="item.category.id" [selected]="item.category.id === form().categoryId">
+                {{ item.label }}{{ item.category.isActive ? '' : ' (oculta)' }}
+              </option>
+            }
+          </select>
+          @if (submitted() && errors()['categoryId']) {
+            <small class="error">{{ errors()['categoryId'] }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Descripción</label>
+        <textarea
+          id="description"
+          rows="3"
+          [value]="form().description"
+          (input)="onText('description', $event)"
+        ></textarea>
+      </div>
+    </section>
+
+    <!-- PRECIOS -->
+    <section class="panel block">
+      <h2>Precios</h2>
+
+      <div class="grid grid--3">
+        <div class="field">
+          <label for="price">Precio normal (MXN)</label>
+          <input
+            id="price"
+            type="text"
+            inputmode="decimal"
+            placeholder="15"
+            [value]="form().price"
+            (input)="onText('price', $event)"
+          />
+          @if (submitted() && errors()['price']) {
+            <small class="error">{{ errors()['price'] }}</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="wholesalePrice">Precio de mayoreo</label>
+          <input
+            id="wholesalePrice"
+            type="text"
+            inputmode="decimal"
+            placeholder="Opcional"
+            [value]="form().wholesalePrice"
+            (input)="onText('wholesalePrice', $event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="wholesaleMinQty">Cantidad mínima de mayoreo</label>
+          <input
+            id="wholesaleMinQty"
+            type="text"
+            inputmode="numeric"
+            placeholder="Opcional"
+            [value]="form().wholesaleMinQty"
+            (input)="onText('wholesaleMinQty', $event)"
+          />
+        </div>
+      </div>
+
+      @if (submitted() && errors()['wholesale']) {
+        <small class="error">{{ errors()['wholesale'] }}</small>
+      } @else {
+        <small class="hint">
+          El mayoreo es opcional: si lo usas, completa el precio y la cantidad. Los dos vacíos
+          significa que el producto no tiene mayoreo.
+        </small>
+      }
+    </section>
+
+    <!-- PERSONALIZACIÓN -->
+    <section class="panel block">
+      <h2>Personalización</h2>
+
+      <div class="field">
+        <label for="personalization">Cómo se personaliza</label>
+        <select id="personalization" (change)="onPersonalization($event)">
+          <option value="none" [selected]="form().personalizationType === 'none'">
+            No pide nombre (se personaliza por WhatsApp o no se personaliza)
+          </option>
+          <option value="text" [selected]="form().personalizationType === 'text'">
+            El cliente escribe un nombre o texto
+          </option>
+          <option value="per_character" [selected]="form().personalizationType === 'per_character'">
+            Se vende por letra (teclas): el precio es por cada letra del nombre
+          </option>
+        </select>
+      </div>
+
+      @if (form().personalizationType !== 'none') {
+        <div class="grid">
+          <div class="field">
+            <label for="personalizationLabel">Etiqueta del campo</label>
+            <input
+              id="personalizationLabel"
+              type="text"
+              placeholder="Nombre"
+              [value]="form().personalizationLabel"
+              (input)="onText('personalizationLabel', $event)"
+            />
+            @if (submitted() && errors()['personalizationLabel']) {
+              <small class="error">{{ errors()['personalizationLabel'] }}</small>
+            }
+          </div>
+
+          <div class="field">
+            <label for="personalizationMax">Máximo de caracteres</label>
+            <input
+              id="personalizationMax"
+              type="text"
+              inputmode="numeric"
+              [value]="form().personalizationMaxLength"
+              (input)="onText('personalizationMaxLength', $event)"
+            />
+            @if (submitted() && errors()['personalizationMaxLength']) {
+              <small class="error">{{ errors()['personalizationMaxLength'] }}</small>
+            }
+          </div>
+        </div>
+
+        @if (form().personalizationType === 'per_character') {
+          <small class="hint">
+            El precio normal es el precio por tecla. Cada letra o número del nombre cuenta como
+            una pieza; los espacios no cuentan.
+          </small>
+        }
+      }
+    </section>
+
+    <!-- COLORES -->
+    <section class="panel block">
+      <h2>Colores disponibles</h2>
+
+      <div class="swatches">
+        @for (color of form().colors; track color) {
+          <span class="swatch">
+            <span class="swatch__dot" [style.background]="color"></span>
+            {{ color }}
+            <button
+              type="button"
+              class="swatch__x"
+              [attr.aria-label]="'Quitar ' + color"
+              (click)="removeColor(color)"
+            >
+              ×
+            </button>
+          </span>
+        } @empty {
+          <small class="hint">Todavía no hay colores.</small>
+        }
+      </div>
+
+      <div class="palette">
+        <span class="palette__label">Agregar:</span>
+        @for (color of palette; track color) {
+          <button
+            type="button"
+            class="palette__btn"
+            [style.background]="color"
+            [attr.aria-label]="'Agregar ' + color"
+            (click)="addColor(color)"
+          ></button>
+        }
+        <input
+          type="color"
+          class="palette__picker"
+          aria-label="Elegir otro color"
+          [value]="newColor()"
+          (input)="onNewColor($event)"
+        />
+        <button type="button" class="btn btn--secondary btn--small" (click)="addColor(newColor())">
+          Agregar color
+        </button>
+      </div>
+
+      @if (errors()['colors']) {
+        <small class="error">{{ errors()['colors'] }}</small>
+      }
+    </section>
+
+    <!-- DISPONIBILIDAD -->
+    <section class="panel block">
+      <h2>Disponibilidad</h2>
+
+      <div class="grid">
+        <div class="field">
+          <label for="status">Estado</label>
+          <select id="status" (change)="onStatus($event)">
+            @for (option of statusOptions; track option) {
+              <option [value]="option" [selected]="form().status === option">
+                {{ statusLabels[option] }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="stock">Existencias</label>
+          <input
+            id="stock"
+            type="text"
+            inputmode="numeric"
+            [value]="form().stock"
+            (input)="onText('stock', $event)"
+          />
+          @if (submitted() && errors()['stock']) {
+            <small class="error">{{ errors()['stock'] }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [checked]="form().featured" (change)="onCheck('featured', $event)" />
+          Producto destacado (aparece en la página principal)
+        </label>
+        <label class="check">
+          <input type="checkbox" [checked]="form().isActive" (change)="onCheck('isActive', $event)" />
+          Visible en la tienda
+        </label>
+      </div>
+    </section>
+
+    <section class="panel block block--note">
+      <h2>Foto</h2>
+      <small class="hint">La foto del producto se agrega en el siguiente paso.</small>
+    </section>
+
+    @if (saveError()) {
+      <p class="alert" role="alert">{{ saveError() }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Guardar producto' }}
+      </button>
+      <a class="btn btn--secondary" routerLink="/admin/productos">Cancelar</a>
+    </div>
+  </form>
+}

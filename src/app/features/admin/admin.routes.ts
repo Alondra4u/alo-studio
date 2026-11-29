@@ -20,6 +20,18 @@ export const ADMIN_ROUTES: Routes = [
           import('./admin-products/admin-products').then((m) => m.AdminProducts),
       },
       {
+        path: 'productos/nuevo',
+        title: 'Nuevo producto · Administración',
+        loadComponent: () =>
+          import('./admin-product-form/admin-product-form').then((m) => m.AdminProductForm),
+      },
+      {
+        path: 'productos/:id',
+        title: 'Editar producto · Administración',
+        loadComponent: () =>
+          import('./admin-product-form/admin-product-form').then((m) => m.AdminProductForm),
+      },
+      {
         path: 'categorias',
         title: 'Categorías · Administración',
         loadComponent: () =>
