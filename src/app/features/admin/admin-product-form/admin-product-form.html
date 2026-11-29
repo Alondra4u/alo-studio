@@ -27,6 +27,64 @@
       <p class="alert" role="alert">Revisa los campos marcados en rojo.</p>
     }
 
+    <!-- FOTO -->
+    <section class="panel block">
+      <h2>Foto</h2>
+
+      <div class="photo">
+        <div class="photo__frame">
+          <app-smart-image
+            [src]="shownImage()"
+            [alt]="form().name || 'Foto del producto'"
+            label="Sin foto"
+          />
+        </div>
+
+        <div class="photo__side">
+          <small class="hint">
+            Se recorta al centro en formato cuadrado, tal como se verá en la tienda. Acepta JPG,
+            PNG o WebP.
+          </small>
+
+          <div class="photo__actions">
+            <label class="btn btn--secondary btn--small photo__pick">
+              {{ shownImage() ? 'Cambiar foto' : 'Elegir foto' }}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Elegir foto del producto"
+                (change)="onFile($event)"
+              />
+            </label>
+
+            @if (shownImage()) {
+              <button type="button" class="btn btn--secondary btn--small" (click)="removeImage()">
+                Quitar foto
+              </button>
+            }
+            @if (imageRemoved() && currentImagePath()) {
+              <button type="button" class="btn btn--secondary btn--small" (click)="restoreImage()">
+                Restaurar foto actual
+              </button>
+            }
+          </div>
+
+          @if (processing()) {
+            <small class="hint">Preparando la foto…</small>
+          }
+          @if (imageError()) {
+            <small class="error">{{ imageError() }}</small>
+          }
+          @if (newImage()) {
+            <small class="hint">La foto nueva se sube al guardar el producto.</small>
+          }
+          @if (imageRemoved() && !newImage()) {
+            <small class="hint">La foto se quitará al guardar el producto.</small>
+          }
+        </div>
+      </div>
+    </section>
+
     <!-- INFORMACIÓN -->
     <section class="panel block">
       <h2>Información</h2>
@@ -286,20 +344,35 @@
       </div>
     </section>
 
-    <section class="panel block block--note">
-      <h2>Foto</h2>
-      <small class="hint">La foto del producto se agrega en el siguiente paso.</small>
-    </section>
-
     @if (saveError()) {
       <p class="alert" role="alert">{{ saveError() }}</p>
     }
 
     <div class="actions">
-      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+      <button class="btn btn--primary" type="submit" [disabled]="saving() || processing() || deleting()">
         {{ saving() ? 'Guardando…' : 'Guardar producto' }}
       </button>
       <a class="btn btn--secondary" routerLink="/admin/productos">Cancelar</a>
     </div>
+
+    @if (editingId() !== null) {
+      <section class="panel block danger">
+        <h2>Eliminar producto</h2>
+        <small class="hint">
+          Se borra el producto y su foto, y no se puede deshacer. Si solo quieres quitarlo de la
+          tienda por un tiempo, desmarca "Visible en la tienda" y guarda.
+        </small>
+        <div>
+          <button
+            type="button"
+            class="btn btn--danger btn--small"
+            [disabled]="deleting() || saving()"
+            (click)="deleteProduct()"
+          >
+            {{ deleting() ? 'Eliminando…' : 'Eliminar producto' }}
+          </button>
+        </div>
+      </section>
+    }
   </form>
 }

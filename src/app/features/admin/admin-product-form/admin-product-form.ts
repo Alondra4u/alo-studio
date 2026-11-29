@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AdminCatalogService } from '../../../core/admin-catalog.service';
 import { AdminProductService } from '../../../core/admin-product.service';
 import { flattenCategories } from '../../../core/category-tree';
+import { ImageError, blobToDataUrl, prepareProductImage } from '../../../core/image-resize';
 import {
   ProductForm,
   emptyProductForm,
@@ -10,11 +11,13 @@ import {
   slugify,
   validateProductForm,
 } from '../../../core/product-form';
+import { publicImageUrl } from '../../../core/supabase.client';
 import {
   PRODUCT_STATUS_LABELS,
   PersonalizationType,
   ProductStatus,
 } from '../../../models/product';
+import { SmartImage } from '../../../shared/smart-image/smart-image';
 
 type TextField =
   | 'description'
@@ -27,7 +30,7 @@ type TextField =
 
 @Component({
   selector: 'app-admin-product-form',
-  imports: [RouterLink],
+  imports: [RouterLink, SmartImage],
   templateUrl: './admin-product-form.html',
   styleUrl: './admin-product-form.css',
 })
@@ -44,14 +47,30 @@ export class AdminProductForm implements OnInit {
   protected readonly form = signal<ProductForm>(emptyProductForm());
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
+  protected readonly deleting = signal(false);
   protected readonly saveError = signal('');
   protected readonly newColor = signal('#D982A8');
+
+  // Foto
+  protected readonly currentImagePath = signal<string | null>(null);
+  protected readonly newImage = signal<Blob | null>(null);
+  protected readonly previewUrl = signal<string | null>(null);
+  protected readonly imageRemoved = signal(false);
+  protected readonly imageError = signal('');
+  protected readonly processing = signal(false);
 
   private readonly slugTouched = signal(false);
 
   protected readonly errors = computed(() => validateProductForm(this.form()));
   protected readonly hasErrors = computed(() => Object.keys(this.errors()).length > 0);
   protected readonly categoryOptions = computed(() => flattenCategories(this.catalog.categories()));
+
+  /** La foto que se está viendo: la nueva (vista previa), la actual, o ninguna. */
+  protected readonly shownImage = computed(() => {
+    const preview = this.previewUrl();
+    if (preview) return preview;
+    return this.imageRemoved() ? null : publicImageUrl(this.currentImagePath());
+  });
 
   protected readonly statusOptions = Object.keys(PRODUCT_STATUS_LABELS) as ProductStatus[];
   protected readonly statusLabels = PRODUCT_STATUS_LABELS;
@@ -84,6 +103,7 @@ export class AdminProductForm implements OnInit {
         return;
       }
       this.form.set(result.form);
+      this.currentImagePath.set(result.imagePath);
       this.editingId.set(productId);
       this.slugTouched.set(true);
     }
@@ -174,11 +194,49 @@ export class AdminProductForm implements OnInit {
     );
   }
 
-  // --- Guardar ---
+  // --- Foto ---
+
+  protected async onFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // permite volver a elegir el mismo archivo
+    if (!file) return;
+
+    this.imageError.set('');
+    this.processing.set(true);
+
+    try {
+      const blob = await prepareProductImage(file);
+      this.previewUrl.set(await blobToDataUrl(blob));
+      this.newImage.set(blob);
+      this.imageRemoved.set(false);
+    } catch (error) {
+      this.imageError.set(
+        error instanceof ImageError ? error.message : 'No se pudo preparar la imagen.',
+      );
+    } finally {
+      this.processing.set(false);
+    }
+  }
+
+  protected removeImage(): void {
+    this.newImage.set(null);
+    this.previewUrl.set(null);
+    this.imageError.set('');
+    if (this.currentImagePath()) {
+      this.imageRemoved.set(true);
+    }
+  }
+
+  protected restoreImage(): void {
+    this.imageRemoved.set(false);
+  }
+
+  // --- Guardar y eliminar ---
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.saving()) return;
+    if (this.saving() || this.processing() || this.deleting()) return;
 
     this.submitted.set(true);
     this.saveError.set('');
@@ -186,11 +244,41 @@ export class AdminProductForm implements OnInit {
 
     this.saving.set(true);
     const id = this.editingId();
-    const result = id === null ? await this.api.create(this.form()) : await this.api.update(id, this.form());
+    const result =
+      id === null
+        ? await this.api.create(this.form(), this.newImage())
+        : await this.api.update(id, this.form(), {
+            newImage: this.newImage(),
+            removeImage: this.imageRemoved(),
+            previousImagePath: this.currentImagePath(),
+          });
     this.saving.set(false);
 
     if (!result.ok) {
       this.saveError.set(result.message ?? 'No se pudo guardar.');
+      return;
+    }
+    await this.router.navigate(['/admin/productos']);
+  }
+
+  protected async deleteProduct(): Promise<void> {
+    const id = this.editingId();
+    if (id === null || this.deleting() || this.saving()) return;
+
+    const name = this.form().name || 'este producto';
+    const confirmed = confirm(
+      `¿Eliminar "${name}"? Esta acción no se puede deshacer.\n\n` +
+        'Si solo quieres quitarlo de la tienda, mejor desmarca "Visible en la tienda".',
+    );
+    if (!confirmed) return;
+
+    this.deleting.set(true);
+    this.saveError.set('');
+    const result = await this.api.remove(id, this.currentImagePath());
+    this.deleting.set(false);
+
+    if (!result.ok) {
+      this.saveError.set(result.message ?? 'No se pudo eliminar.');
       return;
     }
     await this.router.navigate(['/admin/productos']);
