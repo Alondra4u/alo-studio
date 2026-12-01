@@ -24,6 +24,7 @@ export class AdminCategories {
   protected readonly actionError = signal('');
 
   // Selección para eliminar en lote
+  protected readonly selectMode = signal(false);
   protected readonly selectedIds = signal<ReadonlySet<number>>(new Set());
   protected readonly bulkBusy = signal(false);
   protected readonly bulkNotice = signal<{ text: string; warning: boolean } | null>(null);
@@ -107,6 +108,16 @@ export class AdminCategories {
 
   // --- Selección y eliminación en lote ---
 
+  protected startSelecting(): void {
+    this.bulkNotice.set(null);
+    this.selectMode.set(true);
+  }
+
+  protected stopSelecting(): void {
+    this.selectedIds.set(new Set());
+    this.selectMode.set(false);
+  }
+
   protected isSelected(id: number): boolean {
     return this.selectedIds().has(id);
   }
@@ -130,10 +141,6 @@ export class AdminCategories {
       }
       return next;
     });
-  }
-
-  protected clearSelection(): void {
-    this.selectedIds.set(new Set());
   }
 
   protected async deleteSelected(): Promise<void> {
@@ -161,7 +168,7 @@ export class AdminCategories {
     const result = await this.bulk.deleteCategories(items.map((category) => category.id));
 
     this.bulkBusy.set(false);
-    this.clearSelection();
+    this.stopSelecting();
     this.bulkNotice.set({
       text: describeBulkResult(result, 'categoría'),
       warning: result.skipped.length > 0 || !!result.error,

@@ -14,11 +14,6 @@
     <button class="btn btn--primary btn--small" type="button" (click)="reload()">Reintentar</button>
   </div>
 } @else {
-  <p class="note">
-    Las categorías principales se muestran en la página de inicio. Ocultar una principal también
-    oculta sus subcategorías y sus productos. Marca las casillas para eliminar varias a la vez.
-  </p>
-
   @if (actionError()) {
     <p class="alert" role="alert">{{ actionError() }}</p>
   }
@@ -27,21 +22,37 @@
     <p [class]="notice.warning ? 'alert' : 'info'" role="status">{{ notice.text }}</p>
   }
 
+  <div class="toolbar">
+    <p class="note">
+      Las categorías principales se muestran en la página de inicio. Ocultar una principal también
+      oculta sus subcategorías y sus productos.
+    </p>
+
+    @if (tree().length > 0 && !selectMode()) {
+      <button class="btn btn--secondary btn--small" type="button" (click)="startSelecting()">
+        Seleccionar
+      </button>
+    }
+  </div>
+
   <!-- FILA (se usa para principales y subcategorías) -->
   <ng-template #row let-category let-count="count" let-sub="sub" let-first="first" let-last="last">
     <div
       class="row"
       [class.row--sub]="sub"
+      [class.row--pick]="selectMode()"
       [class.row--off]="!category.isActive"
       [class.row--selected]="isSelected(category.id)"
     >
-      <input
-        type="checkbox"
-        class="pick"
-        [checked]="isSelected(category.id)"
-        [attr.aria-label]="'Seleccionar ' + category.name"
-        (change)="toggleSelected(category)"
-      />
+      @if (selectMode()) {
+        <input
+          type="checkbox"
+          class="pick"
+          [checked]="isSelected(category.id)"
+          [attr.aria-label]="'Seleccionar ' + category.name"
+          (change)="toggleSelected(category)"
+        />
+      }
 
       @if (!sub) {
         <div class="row__thumb">
@@ -155,20 +166,24 @@
   }
 
   <!-- BARRA DE ACCIONES EN LOTE -->
-  @if (selectedCount() > 0) {
+  @if (selectMode()) {
     <div class="bulkbar" role="region" aria-label="Acciones en lote">
       <strong>
-        {{ selectedCount() }} {{ selectedCount() === 1 ? 'seleccionada' : 'seleccionadas' }}
+        @if (selectedCount() === 0) {
+          Marca las categorías que quieras eliminar
+        } @else {
+          {{ selectedCount() }} {{ selectedCount() === 1 ? 'seleccionada' : 'seleccionadas' }}
+        }
       </strong>
       <button
         type="button"
         class="btn btn--danger btn--small"
-        [disabled]="bulkBusy()"
+        [disabled]="bulkBusy() || selectedCount() === 0"
         (click)="deleteSelected()"
       >
         {{ bulkBusy() ? 'Eliminando…' : 'Eliminar seleccionadas' }}
       </button>
-      <button type="button" class="btn btn--secondary btn--small" [disabled]="bulkBusy()" (click)="clearSelection()">
+      <button type="button" class="btn btn--secondary btn--small" [disabled]="bulkBusy()" (click)="stopSelecting()">
         Cancelar
       </button>
     </div>

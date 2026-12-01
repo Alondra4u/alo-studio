@@ -46,7 +46,15 @@
 .card__name { font-size: 1.1rem; letter-spacing: -0.4px; }
 .card__name a { transition: color 0.2s; }
 .card__name a:hover { color: var(--dark); }
-.card__desc { font-size: 13px; color: var(--muted); }
+.card__desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 .card__colors { display: flex; gap: 0.4rem; }
 .dot {

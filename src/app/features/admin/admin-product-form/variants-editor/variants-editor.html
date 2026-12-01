@@ -1,0 +1,54 @@
+<div class="variants">
+  @for (variant of variants(); track variant.id; let i = $index; let first = $first; let last = $last) {
+    <div class="variant">
+      <div class="field">
+        <label [for]="'vname-' + variant.id">Presentación {{ i + 1 }}</label>
+        <input
+          [id]="'vname-' + variant.id"
+          type="text"
+          placeholder="Ej. Lote de 50 fichas"
+          [value]="variant.name"
+          (input)="update(variant.id, 'name', $event)"
+        />
+      </div>
+
+      <div class="field">
+        <label [for]="'vprice-' + variant.id">Precio (MXN)</label>
+        <input
+          [id]="'vprice-' + variant.id"
+          type="text"
+          inputmode="decimal"
+          placeholder="150"
+          [value]="variant.price"
+          (input)="update(variant.id, 'price', $event)"
+        />
+      </div>
+
+      <div class="variant__tools">
+        <button type="button" class="tool" aria-label="Subir" [disabled]="first" (click)="move(i, -1)">↑</button>
+        <button type="button" class="tool" aria-label="Bajar" [disabled]="last" (click)="move(i, 1)">↓</button>
+        <button
+          type="button"
+          class="tool tool--remove"
+          aria-label="Quitar presentación"
+          title="Quitar presentación"
+          [disabled]="variants().length <= 1"
+          (click)="remove(variant.id)"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+  }
+
+  <div>
+    <button
+      type="button"
+      class="btn btn--secondary btn--small"
+      [disabled]="variants().length >= max"
+      (click)="add()"
+    >
+      + Agregar presentación
+    </button>
+  </div>
+</div>

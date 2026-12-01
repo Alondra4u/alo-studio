@@ -136,119 +136,148 @@
       </div>
     </section>
 
-    <!-- PRECIOS -->
+    <!-- PRESENTACIONES -->
     <section class="panel block">
-      <h2>Precios</h2>
+      <h2>Presentaciones</h2>
 
-      <div class="grid grid--3">
-        <div class="field">
-          <label for="price">Precio normal (MXN)</label>
-          <input
-            id="price"
-            type="text"
-            inputmode="decimal"
-            placeholder="15"
-            [value]="form().price"
-            (input)="onText('price', $event)"
-          />
-          @if (submitted() && errors()['price']) {
-            <small class="error">{{ errors()['price'] }}</small>
-          }
-        </div>
+      <label class="check">
+        <input type="checkbox" [checked]="usesVariants()" (change)="onVariantsToggle($event)" />
+        Este producto se vende por presentaciones (cada una con su precio fijo)
+      </label>
 
-        <div class="field">
-          <label for="wholesalePrice">Precio de mayoreo</label>
-          <input
-            id="wholesalePrice"
-            type="text"
-            inputmode="decimal"
-            placeholder="Opcional"
-            [value]="form().wholesalePrice"
-            (input)="onText('wholesalePrice', $event)"
-          />
-        </div>
+      @if (usesVariants()) {
+        <app-variants-editor [variants]="form().variants" (variantsChange)="onVariantsChange($event)" />
 
-        <div class="field">
-          <label for="wholesaleMinQty">Cantidad mínima de mayoreo</label>
-          <input
-            id="wholesaleMinQty"
-            type="text"
-            inputmode="numeric"
-            placeholder="Opcional"
-            [value]="form().wholesaleMinQty"
-            (input)="onText('wholesaleMinQty', $event)"
-          />
-        </div>
-      </div>
-
-      @if (submitted() && errors()['wholesale']) {
-        <small class="error">{{ errors()['wholesale'] }}</small>
+        @if (submitted() && errors()['variants']) {
+          <small class="error">{{ errors()['variants'] }}</small>
+        }
+        <small class="hint">
+          Ejemplo: "Lote de 50 fichas" $150 · "Lote de 50 fichas + contenedor" $350. En la tienda el
+          cliente elige una. No se usan el precio normal, el mayoreo ni el nombre personalizado, y
+          la tarjeta mostrará "Desde" con la presentación más barata.
+        </small>
       } @else {
         <small class="hint">
-          El mayoreo es opcional: si lo usas, completa el precio y la cantidad. Los dos vacíos
-          significa que el producto no tiene mayoreo.
+          Úsalo cuando el producto se venda en lotes o paquetes con precios distintos.
         </small>
       }
     </section>
 
-    <!-- PERSONALIZACIÓN -->
-    <section class="panel block">
-      <h2>Personalización</h2>
+    @if (!usesVariants()) {
+      <!-- PRECIOS -->
+      <section class="panel block">
+        <h2>Precios</h2>
 
-      <div class="field">
-        <label for="personalization">Cómo se personaliza</label>
-        <select id="personalization" (change)="onPersonalization($event)">
-          <option value="none" [selected]="form().personalizationType === 'none'">
-            No pide nombre (se personaliza por WhatsApp o no se personaliza)
-          </option>
-          <option value="text" [selected]="form().personalizationType === 'text'">
-            El cliente escribe un nombre o texto
-          </option>
-          <option value="per_character" [selected]="form().personalizationType === 'per_character'">
-            Se vende por letra (teclas): el precio es por cada letra del nombre
-          </option>
-        </select>
-      </div>
-
-      @if (form().personalizationType !== 'none') {
-        <div class="grid">
+        <div class="grid grid--3">
           <div class="field">
-            <label for="personalizationLabel">Etiqueta del campo</label>
+            <label for="price">Precio normal (MXN)</label>
             <input
-              id="personalizationLabel"
+              id="price"
               type="text"
-              placeholder="Nombre"
-              [value]="form().personalizationLabel"
-              (input)="onText('personalizationLabel', $event)"
+              inputmode="decimal"
+              placeholder="15"
+              [value]="form().price"
+              (input)="onText('price', $event)"
             />
-            @if (submitted() && errors()['personalizationLabel']) {
-              <small class="error">{{ errors()['personalizationLabel'] }}</small>
+            @if (submitted() && errors()['price']) {
+              <small class="error">{{ errors()['price'] }}</small>
             }
           </div>
 
           <div class="field">
-            <label for="personalizationMax">Máximo de caracteres</label>
+            <label for="wholesalePrice">Precio de mayoreo</label>
             <input
-              id="personalizationMax"
+              id="wholesalePrice"
+              type="text"
+              inputmode="decimal"
+              placeholder="Opcional"
+              [value]="form().wholesalePrice"
+              (input)="onText('wholesalePrice', $event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="wholesaleMinQty">Cantidad mínima de mayoreo</label>
+            <input
+              id="wholesaleMinQty"
               type="text"
               inputmode="numeric"
-              [value]="form().personalizationMaxLength"
-              (input)="onText('personalizationMaxLength', $event)"
+              placeholder="Opcional"
+              [value]="form().wholesaleMinQty"
+              (input)="onText('wholesaleMinQty', $event)"
             />
-            @if (submitted() && errors()['personalizationMaxLength']) {
-              <small class="error">{{ errors()['personalizationMaxLength'] }}</small>
-            }
           </div>
         </div>
 
-        @if (form().personalizationType === 'per_character') {
+        @if (submitted() && errors()['wholesale']) {
+          <small class="error">{{ errors()['wholesale'] }}</small>
+        } @else {
           <small class="hint">
-            El precio normal es el precio por tecla. Cada letra o número del nombre cuenta como
-            una pieza; los espacios no cuentan.
+            El mayoreo es opcional: si lo usas, completa el precio y la cantidad. Los dos vacíos
+            significa que el producto no tiene mayoreo.
           </small>
         }
-      }
-    </section>
+      </section>
+
+      <!-- PERSONALIZACIÓN -->
+      <section class="panel block">
+        <h2>Personalización</h2>
+
+        <div class="field">
+          <label for="personalization">Cómo se personaliza</label>
+          <select id="personalization" (change)="onPersonalization($event)">
+            <option value="none" [selected]="form().personalizationType === 'none'">
+              No pide nombre (se personaliza por WhatsApp o no se personaliza)
+            </option>
+            <option value="text" [selected]="form().personalizationType === 'text'">
+              El cliente escribe un nombre o texto
+            </option>
+            <option value="per_character" [selected]="form().personalizationType === 'per_character'">
+              Se vende por letra (teclas): el precio es por cada letra del nombre
+            </option>
+          </select>
+        </div>
+
+        @if (form().personalizationType !== 'none') {
+          <div class="grid">
+            <div class="field">
+              <label for="personalizationLabel">Etiqueta del campo</label>
+              <input
+                id="personalizationLabel"
+                type="text"
+                placeholder="Nombre"
+                [value]="form().personalizationLabel"
+                (input)="onText('personalizationLabel', $event)"
+              />
+              @if (submitted() && errors()['personalizationLabel']) {
+                <small class="error">{{ errors()['personalizationLabel'] }}</small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="personalizationMax">Máximo de caracteres</label>
+              <input
+                id="personalizationMax"
+                type="text"
+                inputmode="numeric"
+                [value]="form().personalizationMaxLength"
+                (input)="onText('personalizationMaxLength', $event)"
+              />
+              @if (submitted() && errors()['personalizationMaxLength']) {
+                <small class="error">{{ errors()['personalizationMaxLength'] }}</small>
+              }
+            </div>
+          </div>
+
+          @if (form().personalizationType === 'per_character') {
+            <small class="hint">
+              El precio normal es el precio por tecla. Cada letra o número del nombre cuenta como
+              una pieza; los espacios no cuentan.
+            </small>
+          }
+        }
+      </section>
+    }
 
     <!-- COLORES -->
     <section class="panel block">

@@ -6,7 +6,9 @@ import { flattenCategories } from '../../../core/category-tree';
 import { ImageError, blobToDataUrl, prepareProductImage } from '../../../core/image-resize';
 import {
   ProductForm,
+  VariantForm,
   emptyProductForm,
+  emptyVariant,
   isHexColor,
   slugify,
   validateProductForm,
@@ -18,6 +20,7 @@ import {
   ProductStatus,
 } from '../../../models/product';
 import { SmartImage } from '../../../shared/smart-image/smart-image';
+import { VariantsEditor } from './variants-editor/variants-editor';
 
 type TextField =
   | 'description'
@@ -30,7 +33,7 @@ type TextField =
 
 @Component({
   selector: 'app-admin-product-form',
-  imports: [RouterLink, SmartImage],
+  imports: [RouterLink, SmartImage, VariantsEditor],
   templateUrl: './admin-product-form.html',
   styleUrl: './admin-product-form.css',
 })
@@ -64,6 +67,9 @@ export class AdminProductForm implements OnInit {
   protected readonly errors = computed(() => validateProductForm(this.form()));
   protected readonly hasErrors = computed(() => Object.keys(this.errors()).length > 0);
   protected readonly categoryOptions = computed(() => flattenCategories(this.catalog.categories()));
+
+  /** True cuando el producto se vende por presentaciones (cada una con su precio). */
+  protected readonly usesVariants = computed(() => this.form().variants.length > 0);
 
   /** La foto que se está viendo: la nueva (vista previa), la actual, o ninguna. */
   protected readonly shownImage = computed(() => {
@@ -173,6 +179,28 @@ export class AdminProductForm implements OnInit {
         personalizationMaxLength: form.personalizationMaxLength || '12',
       };
     });
+  }
+
+  // --- Presentaciones ---
+
+  protected onVariantsToggle(event: Event): void {
+    const enabled = (event.target as HTMLInputElement).checked;
+
+    this.form.update((form) =>
+      enabled
+        ? {
+            ...form,
+            variants: [emptyVariant()],
+            personalizationType: 'none',
+            personalizationLabel: '',
+            personalizationMaxLength: '',
+          }
+        : { ...form, variants: [] },
+    );
+  }
+
+  protected onVariantsChange(variants: VariantForm[]): void {
+    this.patch('variants', variants);
   }
 
   // --- Colores ---
