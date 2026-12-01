@@ -29,6 +29,12 @@
                 {{ line.product.name }}
               </a>
 
+              @if (line.variant) {
+                <p class="line__price">
+                  <strong>{{ line.variant.name }}</strong>
+                </p>
+              }
+
               @if (line.customText) {
                 <p class="line__price">
                   <strong>{{ line.product.personalizationLabel ?? 'Nombre' }}: {{ line.customText }}</strong>
@@ -41,9 +47,11 @@
               <p class="line__price">
                 {{ line.unitPrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
                 {{ isPerCharacter(line) ? 'por tecla' : 'c/u' }}
-                <span [class]="'tag tag--' + line.priceType">
-                  {{ line.priceType === 'mayoreo' ? 'Precio mayoreo' : 'Precio normal' }}
-                </span>
+                @if (!line.variant) {
+                  <span [class]="'tag tag--' + line.priceType">
+                    {{ line.priceType === 'mayoreo' ? 'Precio mayoreo' : 'Precio normal' }}
+                  </span>
+                }
               </p>
 
               @if (line.piecesToWholesale > 0) {

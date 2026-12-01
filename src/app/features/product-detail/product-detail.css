@@ -72,6 +72,35 @@
 .price-box--wholesale { border-color: #e0f0e7; background: #f0faf5; }
 .price-box--wholesale strong { color: #2f6f52; }
 
+/* PRESENTACIONES */
+.variants { display: grid; gap: 8px; width: 100%; max-width: 480px; }
+.variant {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid #f0dce7;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.variant:hover { border-color: var(--pink); }
+.variant--on {
+  border-color: var(--dark);
+  background: #fff7fb;
+  box-shadow: 0 0 0 3px #f8e5ee;
+}
+.variant input { width: 18px; height: 18px; accent-color: var(--dark); cursor: pointer; }
+.variant__name { font-size: 14px; font-weight: 700; color: var(--ink); }
+.variant__price {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--dark);
+}
+
 /* CAMPO DE NOMBRE */
 .custom-field { display: grid; gap: 7px; width: 100%; max-width: 420px; }
 .custom-field__label {

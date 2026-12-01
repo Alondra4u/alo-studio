@@ -27,6 +27,15 @@ function pieceWord(line: CartLine, count: number): string {
 function describeLine(line: CartLine, index: number): string {
   const rows = [`${index + 1}. ${line.product.name}`];
 
+  // Productos por presentación: precio fijo por presentación.
+  if (line.variant) {
+    rows.push(`   Presentación: ${line.variant.name}`);
+    rows.push(
+      `   ${line.quantity} × ${money.format(line.unitPrice)} = ${money.format(line.subtotal)}`,
+    );
+    return rows.join('\n');
+  }
+
   if (line.customText) {
     rows.push(`   ${line.product.personalizationLabel ?? 'Nombre'}: ${line.customText}`);
   }

@@ -5,7 +5,7 @@ import { APP_CONFIG } from '../../core/config';
 import { CartService } from '../../core/cart.service';
 import { CatalogService } from '../../core/catalog.service';
 import { countKeys, normalizeCustomText } from '../../core/customization';
-import { getAppliedPrice, piecesToWholesale } from '../../core/pricing';
+import { piecesToWholesale } from '../../core/pricing';
 import { clampQuantity } from '../../core/quantity';
 import { PRODUCT_STATUS_LABELS } from '../../models/product';
 import { QuantityStepper } from '../../shared/quantity-stepper/quantity-stepper';
@@ -29,12 +29,20 @@ export class ProductDetail {
   protected readonly quantity = signal(1);
   protected readonly customText = signal('');
   protected readonly added = signal(false);
+  private readonly chosenVariantId = signal<string | null>(null);
 
   protected readonly product = computed(() => this.catalog.findProductBySlug(this.slug()));
 
   protected readonly categoryPath = computed(() => {
     const product = this.product();
     return product ? this.catalog.categoryPath(product.categoryId) : [];
+  });
+
+  /** La presentación elegida (por defecto, la primera). Null si el producto no tiene presentaciones. */
+  protected readonly selectedVariant = computed(() => {
+    const product = this.product();
+    if (!product || product.variants.length === 0) return null;
+    return product.variants.find((variant) => variant.id === this.chosenVariantId()) ?? product.variants[0];
   });
 
   /** Datos del campo de nombre, o null si el producto no se personaliza con texto. */
@@ -64,13 +72,6 @@ export class ProductDetail {
     return product ? this.cart.piecesOf(product.id) : 0;
   });
 
-  /** El mayoreo se cuenta con lo que ya hay en el carrito más lo que se va a agregar. */
-  protected readonly appliedPrice = computed(() => {
-    const product = this.product();
-    if (!product) return null;
-    return getAppliedPrice(product, this.piecesInCart() + this.piecesToAdd());
-  });
-
   protected readonly missingForWholesale = computed(() => {
     const product = this.product();
     return product ? piecesToWholesale(product, this.piecesInCart() + this.piecesToAdd()) : 0;
@@ -79,6 +80,7 @@ export class ProductDetail {
   protected readonly canAdd = computed(() => {
     const product = this.product();
     if (!product || product.status === 'agotado') return false;
+    if (product.variants.length > 0) return this.selectedVariant() !== null;
     if (!this.personalization()) return true;
     return this.cleanText().length > 0 && this.piecesToAdd() > 0;
   });
@@ -94,6 +96,10 @@ export class ProductDetail {
     return count === 1 ? noun : `${noun}s`;
   }
 
+  protected selectVariant(id: string): void {
+    this.chosenVariantId.set(id);
+  }
+
   protected setQuantity(value: number): void {
     this.quantity.set(clampQuantity(value));
   }
@@ -106,7 +112,12 @@ export class ProductDetail {
     const product = this.product();
     if (!product || !this.canAdd()) return;
 
-    const added = this.cart.add(product, this.quantity(), this.cleanText() || null);
+    const added = this.cart.add(
+      product,
+      this.quantity(),
+      this.cleanText() || null,
+      this.selectedVariant()?.id ?? null,
+    );
     if (!added) return;
 
     this.added.set(true);

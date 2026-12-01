@@ -34,26 +34,48 @@
           </div>
         </div>
 
-        <div class="detail__prices">
-          <div class="price-box">
-            <small>
-              {{ item.personalizationType === 'per_character' ? 'Precio por tecla' : 'Precio individual' }}
-            </small>
-            <strong>{{ item.price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+        @if (item.variants.length) {
+          <!-- PRESENTACIONES -->
+          <div class="variants" role="radiogroup" aria-label="Elige una presentación">
+            <span class="eyebrow">Elige una presentación</span>
+            @for (variant of item.variants; track variant.id) {
+              <label class="variant" [class.variant--on]="selectedVariant()?.id === variant.id">
+                <input
+                  type="radio"
+                  name="variant"
+                  [value]="variant.id"
+                  [checked]="selectedVariant()?.id === variant.id"
+                  (change)="selectVariant(variant.id)"
+                />
+                <span class="variant__name">{{ variant.name }}</span>
+                <strong class="variant__price">
+                  {{ variant.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+                </strong>
+              </label>
+            }
           </div>
-          @if (item.wholesalePrice && item.wholesaleMinQty) {
-            <div class="price-box price-box--wholesale">
+        } @else {
+          <div class="detail__prices">
+            <div class="price-box">
               <small>
-                Mayoreo desde {{ item.wholesaleMinQty }}
-                {{ item.personalizationType === 'per_character' ? 'teclas' : 'piezas' }}
+                {{ item.personalizationType === 'per_character' ? 'Precio por tecla' : 'Precio individual' }}
               </small>
-              <strong>
-                {{ item.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-                {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}
-              </strong>
+              <strong>{{ item.price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
             </div>
-          }
-        </div>
+            @if (item.wholesalePrice && item.wholesaleMinQty) {
+              <div class="price-box price-box--wholesale">
+                <small>
+                  Mayoreo desde {{ item.wholesaleMinQty }}
+                  {{ item.personalizationType === 'per_character' ? 'teclas' : 'piezas' }}
+                </small>
+                <strong>
+                  {{ item.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+                  {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}
+                </strong>
+              </div>
+            }
+          </div>
+        }
 
         @if (item.status === 'agotado') {
           <p class="notice">
@@ -92,6 +114,13 @@
                 }
               </small>
             </div>
+          }
+
+          @if (piecesInCart() > 0 && item.wholesalePrice) {
+            <p class="detail__desc">
+              Ya tienes {{ piecesInCart() }} {{ pieceWord(piecesInCart()) }} de este producto en
+              tu carrito; el mayoreo se calcula con todas.
+            </p>
           }
 
           @if (piecesToAdd() > 0 && missingForWholesale() > 0) {

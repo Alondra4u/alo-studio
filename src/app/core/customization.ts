@@ -11,7 +11,11 @@ export function countKeys(text: string): number {
   return Array.from(text.replace(/\s/g, '')).length;
 }
 
-/** Identificador de una fila: el mismo producto con otro nombre es otra fila. */
-export function cartLineKey(productId: number, customText: string | null): string {
-  return `${productId}|${(customText ?? '').toLocaleLowerCase('es')}`;
+/** Identificador de una fila: el mismo producto con otro nombre o presentación es otra fila. */
+export function cartLineKey(
+  productId: number,
+  customText: string | null,
+  variantId: string | null = null,
+): string {
+  return `${productId}|${(customText ?? '').toLocaleLowerCase('es')}|${variantId ?? ''}`;
 }

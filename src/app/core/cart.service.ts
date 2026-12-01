@@ -27,12 +27,19 @@ export class CartService {
       const product = products.find((candidate) => candidate.id === item.productId);
       if (!product) return [];
 
-      const needsText = product.personalizationType !== 'none';
+      // Con presentaciones, la fila debe apuntar a una presentación que todavía exista.
+      const hasVariants = product.variants.length > 0;
+      const variant = hasVariants
+        ? (product.variants.find((candidate) => candidate.id === item.variantId) ?? null)
+        : null;
+      if (hasVariants && !variant) return [];
+
+      const needsText = !hasVariants && product.personalizationType !== 'none';
       const customText = needsText ? item.customText : null;
       if (needsText && !customText) return [];
 
       const perUnit = piecesPerUnit(product, customText);
-      return [{ product, item, customText, perUnit, pieces: perUnit * item.quantity }];
+      return [{ product, item, variant, customText, perUnit, pieces: perUnit * item.quantity }];
     });
 
     // 2) El mayoreo se cuenta con todas las piezas del mismo producto
@@ -46,12 +53,34 @@ export class CartService {
 
     // 3) Precio, subtotal y ahorro de cada fila
     return drafts.map((draft) => {
+      const key = cartLineKey(draft.product.id, draft.customText, draft.variant?.id ?? null);
+
+      // Una presentación tiene precio fijo: no aplica mayoreo.
+      if (draft.variant) {
+        const unitPrice = draft.variant.price;
+        return {
+          key,
+          product: draft.product,
+          variant: draft.variant,
+          quantity: draft.item.quantity,
+          customText: draft.customText,
+          piecesPerUnit: draft.perUnit,
+          pieces: draft.pieces,
+          unitPrice,
+          priceType: 'normal' as const,
+          subtotal: unitPrice * draft.pieces,
+          savings: 0,
+          piecesToWholesale: 0,
+        };
+      }
+
       const productPieces = totalsByProduct.get(draft.product.id) ?? 0;
       const { unitPrice, priceType } = getAppliedPrice(draft.product, productPieces);
 
       return {
-        key: cartLineKey(draft.product.id, draft.customText),
+        key,
         product: draft.product,
+        variant: null,
         quantity: draft.item.quantity,
         customText: draft.customText,
         piecesPerUnit: draft.perUnit,
@@ -102,30 +131,46 @@ export class CartService {
       .reduce((sum, line) => sum + line.pieces, 0);
   }
 
-  /** Agrega un producto. Devuelve false si no se pudo (agotado o falta el nombre). */
-  add(product: Product, quantity = 1, customText: string | null = null): boolean {
+  /** Agrega un producto. Devuelve false si no se pudo (agotado, falta el nombre o la presentación). */
+  add(
+    product: Product,
+    quantity = 1,
+    customText: string | null = null,
+    variantId: string | null = null,
+  ): boolean {
     if (product.status === 'agotado') return false;
 
     let text: string | null = null;
-    if (product.personalizationType !== 'none') {
+    let variant: string | null = null;
+
+    if (product.variants.length > 0) {
+      const chosen = product.variants.find((candidate) => candidate.id === variantId);
+      if (!chosen) return false;
+      variant = chosen.id;
+    } else if (product.personalizationType !== 'none') {
       const maxLength = product.personalizationMaxLength ?? 30;
       text = normalizeCustomText(customText ?? '').slice(0, maxLength).trim();
       if (!text || piecesPerUnit(product, text) === 0) return false;
     }
 
-    const key = cartLineKey(product.id, text);
+    const key = cartLineKey(product.id, text, variant);
 
     this.items.update((items) => {
-      const exists = items.some((item) => cartLineKey(item.productId, item.customText) === key);
+      const exists = items.some(
+        (item) => cartLineKey(item.productId, item.customText, item.variantId) === key,
+      );
 
       if (exists) {
         return items.map((item) =>
-          cartLineKey(item.productId, item.customText) === key
+          cartLineKey(item.productId, item.customText, item.variantId) === key
             ? { ...item, quantity: clampQuantity(item.quantity + quantity) }
             : item,
         );
       }
-      return [...items, { productId: product.id, quantity: clampQuantity(quantity), customText: text }];
+      return [
+        ...items,
+        { productId: product.id, quantity: clampQuantity(quantity), customText: text, variantId: variant },
+      ];
     });
     return true;
   }
@@ -134,7 +179,7 @@ export class CartService {
     const safeQuantity = clampQuantity(quantity);
     this.items.update((items) =>
       items.map((item) =>
-        cartLineKey(item.productId, item.customText) === key
+        cartLineKey(item.productId, item.customText, item.variantId) === key
           ? { ...item, quantity: safeQuantity }
           : item,
       ),
@@ -143,7 +188,7 @@ export class CartService {
 
   remove(key: string): void {
     this.items.update((items) =>
-      items.filter((item) => cartLineKey(item.productId, item.customText) !== key),
+      items.filter((item) => cartLineKey(item.productId, item.customText, item.variantId) !== key),
     );
   }
 
@@ -167,6 +212,7 @@ export class CartService {
           productId: item.productId as number,
           quantity: clampQuantity(item.quantity as number),
           customText: typeof item.customText === 'string' ? item.customText : null,
+          variantId: typeof item.variantId === 'string' ? item.variantId : null,
         }));
     } catch {
       return [];

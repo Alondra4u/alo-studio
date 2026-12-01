@@ -24,6 +24,9 @@
 
     <div class="card__prices">
       <span class="price">
+        @if (hasVariants()) {
+          <small class="price__from">Desde</small>
+        }
         {{ product().price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
         @if (perCharacter()) {
           <small>por tecla</small>
@@ -40,6 +43,10 @@
 
     @if (product().status === 'agotado') {
       <button class="btn btn--primary btn--small" type="button" disabled>Agotado</button>
+    } @else if (hasVariants()) {
+      <a class="btn btn--primary btn--small" [routerLink]="['/producto', product().slug]">
+        Ver presentaciones
+      </a>
     } @else if (needsPersonalization()) {
       <a class="btn btn--primary btn--small" [routerLink]="['/producto', product().slug]">
         Personalizar

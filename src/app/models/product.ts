@@ -9,6 +9,13 @@ export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
   agotado: 'Agotado',
 };
 
+/** Una presentación de un producto (por ejemplo "Lote de 50 fichas"), con precio fijo. */
+export interface ProductVariant {
+  id: string;
+  name: string;
+  price: number;
+}
+
 export interface Product {
   id: number;
   slug: string;
@@ -25,4 +32,6 @@ export interface Product {
   personalizationType: PersonalizationType;
   personalizationLabel: string | null;
   personalizationMaxLength: number | null;
+  /** Vacío si el producto no se vende por presentaciones. */
+  variants: ProductVariant[];
 }

@@ -20,6 +20,7 @@ export class ProductCard {
   protected readonly statusLabels = PRODUCT_STATUS_LABELS;
   protected readonly added = signal(false);
 
+  protected readonly hasVariants = computed(() => this.product().variants.length > 0);
   protected readonly needsPersonalization = computed(
     () => this.product().personalizationType !== 'none',
   );

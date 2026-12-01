@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { Category } from '../models/category';
-import { PersonalizationType, Product, ProductStatus } from '../models/product';
+import { PersonalizationType, Product, ProductStatus, ProductVariant } from '../models/product';
 import { publicImageUrl, supabase } from './supabase.client';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
@@ -29,6 +29,7 @@ interface ProductRow {
   personalization_type: PersonalizationType;
   personalization_label: string | null;
   personalization_max_length: number | null;
+  variants: ProductVariant[] | null;
 }
 
 // Se piden columnas concretas (no "*") para no exponer por accidente campos que
@@ -37,7 +38,7 @@ const CATEGORY_COLUMNS = 'id, name, slug, parent_id, image_path';
 const PRODUCT_COLUMNS =
   'id, category_id, slug, name, description, price, wholesale_price, wholesale_min_qty, ' +
   'status, image_path, colors, is_featured, ' +
-  'personalization_type, personalization_label, personalization_max_length';
+  'personalization_type, personalization_label, personalization_max_length, variants';
 
 function toCategory(row: CategoryRow): Category {
   return {
@@ -66,6 +67,11 @@ function toProduct(row: ProductRow): Product {
     personalizationType: row.personalization_type,
     personalizationLabel: row.personalization_label,
     personalizationMaxLength: row.personalization_max_length,
+    variants: (row.variants ?? []).map((variant) => ({
+      id: variant.id,
+      name: variant.name,
+      price: Number(variant.price),
+    })),
   };
 }
 
@@ -111,13 +117,14 @@ export class CatalogService {
         return;
       }
 
-           const fetched = ((categoriesResult.data ?? []) as unknown as CategoryRow[]).map(toCategory);
+      const fetched = ((categoriesResult.data ?? []) as unknown as CategoryRow[]).map(toCategory);
 
       // Una subcategoría solo se muestra si su categoría principal también está activa.
       const fetchedIds = new Set(fetched.map((category) => category.id));
       const categories = fetched.filter(
         (category) => category.parentId === null || fetchedIds.has(category.parentId),
       );
+
       // Un producto solo se muestra si su categoría está activa.
       const visibleCategoryIds = new Set(categories.map((category) => category.id));
       const products = ((productsResult.data ?? []) as unknown as ProductRow[])

@@ -74,6 +74,7 @@
   letter-spacing: 0;
   color: var(--muted);
 }
+.price .price__from { margin-left: 0; margin-right: 4px; }
 .wholesale {
   align-self: flex-start;
   padding: 6px 10px;
