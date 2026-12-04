@@ -22,6 +22,7 @@ interface ProductRow {
   price: number | string;
   wholesale_price: number | string | null;
   wholesale_min_qty: number | null;
+  price_tiers: { min_qty: number; price: number }[] | null;
   status: ProductStatus;
   image_path: string | null;
   colors: string[] | null;
@@ -37,7 +38,7 @@ interface ProductRow {
 const CATEGORY_COLUMNS = 'id, name, slug, parent_id, image_path';
 const PRODUCT_COLUMNS =
   'id, category_id, slug, name, description, price, wholesale_price, wholesale_min_qty, ' +
-  'status, image_path, colors, is_featured, ' +
+  'price_tiers, status, image_path, colors, is_featured, ' +
   'personalization_type, personalization_label, personalization_max_length, variants';
 
 function toCategory(row: CategoryRow): Category {
@@ -51,6 +52,13 @@ function toCategory(row: CategoryRow): Category {
 }
 
 function toProduct(row: ProductRow): Product {
+  // Si el producto es anterior a los escalones, su mayoreo de siempre cuenta como primer escalón.
+  const tierRows =
+    row.price_tiers ??
+    (row.wholesale_price !== null && row.wholesale_min_qty !== null
+      ? [{ min_qty: row.wholesale_min_qty, price: Number(row.wholesale_price) }]
+      : []);
+
   return {
     id: row.id,
     slug: row.slug,
@@ -58,8 +66,9 @@ function toProduct(row: ProductRow): Product {
     name: row.name,
     description: row.description,
     price: Number(row.price),
-    wholesalePrice: row.wholesale_price === null ? null : Number(row.wholesale_price),
-    wholesaleMinQty: row.wholesale_min_qty,
+    priceTiers: tierRows
+      .map((tier) => ({ minQty: Number(tier.min_qty), price: Number(tier.price) }))
+      .sort((a, b) => a.minQty - b.minQty),
     colors: row.colors ?? [],
     status: row.status,
     imageUrl: publicImageUrl(row.image_path),

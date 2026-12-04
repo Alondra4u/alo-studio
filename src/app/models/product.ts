@@ -16,15 +16,22 @@ export interface ProductVariant {
   price: number;
 }
 
+/** Un precio por cantidad: a partir de `minQty` piezas, cada una cuesta `price`. */
+export interface PriceTier {
+  minQty: number;
+  price: number;
+}
+
 export interface Product {
   id: number;
   slug: string;
   categoryId: number;
   name: string;
   description: string;
+  /** Precio normal (por pieza, o el más bajo si el producto se vende por presentaciones). */
   price: number;
-  wholesalePrice: number | null;
-  wholesaleMinQty: number | null;
+  /** Mayoreo escalonado, de menor a mayor cantidad. Vacío si el producto no tiene mayoreo. */
+  priceTiers: PriceTier[];
   colors: string[];
   status: ProductStatus;
   imageUrl: string | null;

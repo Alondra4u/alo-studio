@@ -69,8 +69,36 @@
   letter-spacing: -0.8px;
   color: var(--dark);
 }
-.price-box--wholesale { border-color: #e0f0e7; background: #f0faf5; }
-.price-box--wholesale strong { color: #2f6f52; }
+
+/* PRECIOS POR CANTIDAD */
+.tier-list { display: grid; gap: 8px; width: 100%; }
+.tier-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.tier-chip {
+  min-width: 132px;
+  padding: 12px 16px;
+  border: 1px solid #f4e2ec;
+  border-radius: 16px;
+  background: #fff7fb;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.tier-chip small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
+.tier-chip strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: var(--dark);
+}
+.tier-chip--wholesale { border-color: #e0f0e7; background: #f0faf5; }
+.tier-chip--wholesale strong { color: #2f6f52; }
+.tier-chip--on {
+  border-color: var(--dark);
+  box-shadow: 0 0 0 3px #f8e5ee;
+  transform: translateY(-2px);
+}
+.tier-chip--wholesale.tier-chip--on {
+  border-color: #2f6f52;
+  box-shadow: 0 0 0 3px #d7efe2;
+}
 
 /* PRESENTACIONES */
 .variants { display: grid; gap: 8px; width: 100%; max-width: 480px; }

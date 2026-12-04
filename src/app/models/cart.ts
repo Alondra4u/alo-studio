@@ -26,5 +26,8 @@ export interface CartLine {
   priceType: PriceType;
   subtotal: number;
   savings: number;
+  /** Piezas que faltan para el siguiente precio por cantidad (0 si ya no hay más). */
   piecesToWholesale: number;
+  /** Precio que se pagaría al llegar al siguiente escalón. */
+  nextTierPrice: number | null;
 }

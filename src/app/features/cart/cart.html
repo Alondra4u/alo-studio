@@ -58,8 +58,8 @@
                 <p class="line__hint">
                   Agrega {{ line.piecesToWholesale }} {{ pieceWord(line, line.piecesToWholesale) }}
                   más de este producto y paga
-                  {{ line.product.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
-                  {{ isPerCharacter(line) ? 'por tecla' : 'c/u' }}
+                               {{ line.nextTierPrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+                                {{ isPerCharacter(line) ? 'por tecla' : 'c/u' }}
                 </p>
               }
             </div>

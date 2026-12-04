@@ -173,3 +173,5 @@
   .photo { grid-template-columns: 1fr; }
   .photo__frame { max-width: 220px; }
 }
+.price-field { max-width: 260px; }
+.subtitle { margin-top: 0.4rem; font-size: 0.95rem; letter-spacing: -0.2px; }

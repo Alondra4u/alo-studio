@@ -75,8 +75,9 @@
   color: var(--muted);
 }
 .price .price__from { margin-left: 0; margin-right: 4px; }
+
+.tiers { display: flex; flex-wrap: wrap; gap: 6px; }
 .wholesale {
-  align-self: flex-start;
   padding: 6px 10px;
   border-radius: 10px;
   background: var(--mint);

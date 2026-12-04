@@ -54,26 +54,31 @@
               </label>
             }
           </div>
+        } @else if (priceRows().length) {
+          <!-- PRECIOS POR CANTIDAD -->
+          <div class="tier-list" aria-label="Precios por cantidad">
+            <span class="eyebrow">Precios por cantidad</span>
+            <div class="tier-chips">
+              @for (row of priceRows(); track row.label) {
+                <div
+                  class="tier-chip"
+                  [class.tier-chip--wholesale]="row.wholesale"
+                  [class.tier-chip--on]="row.active"
+                >
+                  <small>{{ row.label }}</small>
+                  <strong>{{ row.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</strong>
+                </div>
+              }
+            </div>
+          </div>
         } @else {
           <div class="detail__prices">
             <div class="price-box">
               <small>
                 {{ item.personalizationType === 'per_character' ? 'Precio por tecla' : 'Precio individual' }}
               </small>
-              <strong>{{ item.price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+              <strong>{{ item.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</strong>
             </div>
-            @if (item.wholesalePrice && item.wholesaleMinQty) {
-              <div class="price-box price-box--wholesale">
-                <small>
-                  Mayoreo desde {{ item.wholesaleMinQty }}
-                  {{ item.personalizationType === 'per_character' ? 'teclas' : 'piezas' }}
-                </small>
-                <strong>
-                  {{ item.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-                  {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}
-                </strong>
-              </div>
-            }
           </div>
         }
 
@@ -116,19 +121,18 @@
             </div>
           }
 
-          @if (piecesInCart() > 0 && item.wholesalePrice) {
+          @if (piecesInCart() > 0 && item.priceTiers.length) {
             <p class="detail__desc">
               Ya tienes {{ piecesInCart() }} {{ pieceWord(piecesInCart()) }} de este producto en
-              tu carrito; el mayoreo se calcula con todas.
+              tu carrito; el precio por cantidad se calcula con todas.
             </p>
           }
 
-          @if (piecesToAdd() > 0 && missingForWholesale() > 0) {
+          @if (upcomingTier(); as next) {
             <p class="notice">
-              Agrega {{ missingForWholesale() }} {{ pieceWord(missingForWholesale()) }} más para
-              pagar el precio de mayoreo
-              ({{ item.wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
-              {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}).
+              Agrega {{ next.missing }} {{ pieceWord(next.missing) }} más para pagar
+              {{ next.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+              {{ item.personalizationType === 'per_character' ? 'por tecla' : 'c/u' }}.
             </p>
           }
         }

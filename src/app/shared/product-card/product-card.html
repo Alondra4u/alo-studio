@@ -27,17 +27,21 @@
         @if (hasVariants()) {
           <small class="price__from">Desde</small>
         }
-        {{ product().price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+        {{ product().price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
         @if (perCharacter()) {
           <small>por tecla</small>
         }
       </span>
-      @if (product().wholesalePrice && product().wholesaleMinQty) {
-        <span class="wholesale">
-          Mayoreo {{ product().wholesalePrice | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-          {{ perCharacter() ? 'por tecla' : 'c/u' }}
-          desde {{ product().wholesaleMinQty }} {{ perCharacter() ? 'teclas' : 'piezas' }}
-        </span>
+
+      @if (product().priceTiers.length) {
+        <div class="tiers" aria-label="Precios por cantidad">
+          @for (tier of product().priceTiers; track tier.minQty) {
+            <span class="wholesale">
+              {{ tier.minQty }}+ {{ perCharacter() ? 'teclas' : 'pzas' }}:
+              {{ tier.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+            </span>
+          }
+        </div>
       }
     </div>
 

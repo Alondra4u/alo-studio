@@ -164,57 +164,39 @@
     </section>
 
     @if (!usesVariants()) {
-      <!-- PRECIOS -->
+            <!-- PRECIOS -->
       <section class="panel block">
         <h2>Precios</h2>
 
-        <div class="grid grid--3">
-          <div class="field">
-            <label for="price">Precio normal (MXN)</label>
-            <input
-              id="price"
-              type="text"
-              inputmode="decimal"
-              placeholder="15"
-              [value]="form().price"
-              (input)="onText('price', $event)"
-            />
-            @if (submitted() && errors()['price']) {
-              <small class="error">{{ errors()['price'] }}</small>
-            }
-          </div>
-
-          <div class="field">
-            <label for="wholesalePrice">Precio de mayoreo</label>
-            <input
-              id="wholesalePrice"
-              type="text"
-              inputmode="decimal"
-              placeholder="Opcional"
-              [value]="form().wholesalePrice"
-              (input)="onText('wholesalePrice', $event)"
-            />
-          </div>
-
-          <div class="field">
-            <label for="wholesaleMinQty">Cantidad mínima de mayoreo</label>
-            <input
-              id="wholesaleMinQty"
-              type="text"
-              inputmode="numeric"
-              placeholder="Opcional"
-              [value]="form().wholesaleMinQty"
-              (input)="onText('wholesaleMinQty', $event)"
-            />
-          </div>
+        <div class="field price-field">
+          <label for="price">Precio normal (MXN)</label>
+          <input
+            id="price"
+            type="text"
+            inputmode="decimal"
+            placeholder="25"
+            [value]="form().price"
+            (input)="onText('price', $event)"
+          />
+          @if (submitted() && errors()['price']) {
+            <small class="error">{{ errors()['price'] }}</small>
+          }
         </div>
 
-        @if (submitted() && errors()['wholesale']) {
-          <small class="error">{{ errors()['wholesale'] }}</small>
+        <h3 class="subtitle">Precios por cantidad (mayoreo escalonado)</h3>
+
+        <app-tiers-editor
+          [tiers]="form().tiers"
+          [basePrice]="form().price"
+          (tiersChange)="onTiersChange($event)"
+        />
+
+        @if (submitted() && errors()['tiers']) {
+          <small class="error">{{ errors()['tiers'] }}</small>
         } @else {
           <small class="hint">
-            El mayoreo es opcional: si lo usas, completa el precio y la cantidad. Los dos vacíos
-            significa que el producto no tiene mayoreo.
+            Opcional. A mayor cantidad, menor precio: por ejemplo 20 piezas a $12 y 50 piezas a
+            $10. Sin ninguno, el producto no tiene mayoreo. Puedes poner hasta 6.
           </small>
         }
       </section>

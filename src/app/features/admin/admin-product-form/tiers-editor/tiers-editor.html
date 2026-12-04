@@ -1,0 +1,58 @@
+<div class="tiers">
+  @for (tier of tiers(); track tier.id; let i = $index) {
+    <div class="tier">
+      <div class="field">
+        <label [for]="'tq-' + tier.id">A partir de (piezas)</label>
+        <input
+          [id]="'tq-' + tier.id"
+          type="text"
+          inputmode="numeric"
+          placeholder="20"
+          [value]="tier.minQty"
+          (input)="update(tier.id, 'minQty', $event)"
+        />
+      </div>
+
+      <div class="field">
+        <label [for]="'tp-' + tier.id">Precio c/u (MXN)</label>
+        <input
+          [id]="'tp-' + tier.id"
+          type="text"
+          inputmode="decimal"
+          placeholder="12"
+          [value]="tier.price"
+          (input)="update(tier.id, 'price', $event)"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="tool"
+        aria-label="Quitar precio por cantidad"
+        title="Quitar"
+        (click)="remove(tier.id)"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <div>
+    <button
+      type="button"
+      class="btn btn--secondary btn--small"
+      [disabled]="tiers().length >= max"
+      (click)="add()"
+    >
+      + Agregar precio por cantidad
+    </button>
+  </div>
+
+  @if (preview().length) {
+    <ul class="preview" aria-label="Vista previa de precios">
+      @for (line of preview(); track line) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  }
+</div>

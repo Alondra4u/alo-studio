@@ -5,7 +5,7 @@ import { APP_CONFIG } from '../../core/config';
 import { CartService } from '../../core/cart.service';
 import { CatalogService } from '../../core/catalog.service';
 import { countKeys, normalizeCustomText } from '../../core/customization';
-import { piecesToWholesale } from '../../core/pricing';
+import { activeTier, nextTier } from '../../core/pricing';
 import { clampQuantity } from '../../core/quantity';
 import { PRODUCT_STATUS_LABELS } from '../../models/product';
 import { QuantityStepper } from '../../shared/quantity-stepper/quantity-stepper';
@@ -59,6 +59,10 @@ export class ProductDetail {
   protected readonly cleanText = computed(() => normalizeCustomText(this.customText()));
   protected readonly keysCount = computed(() => countKeys(this.cleanText()));
 
+  protected readonly noun = computed(() =>
+    this.product()?.personalizationType === 'per_character' ? 'tecla' : 'pieza',
+  );
+
   /** Piezas que se agregarían: copias × teclas (o × 1 si no es por letra). */
   protected readonly piecesToAdd = computed(() => {
     const product = this.product();
@@ -72,9 +76,45 @@ export class ProductDetail {
     return product ? this.cart.piecesOf(product.id) : 0;
   });
 
-  protected readonly missingForWholesale = computed(() => {
+  /** Las piezas con las que se calcula el precio: lo que ya hay en el carrito más lo que se agregará. */
+  private readonly totalPieces = computed(() => this.piecesInCart() + this.piecesToAdd());
+
+  /** Los precios por cantidad como rangos, marcando cuál aplica ahora. */
+  protected readonly priceRows = computed(() => {
     const product = this.product();
-    return product ? piecesToWholesale(product, this.piecesInCart() + this.piecesToAdd()) : 0;
+    if (!product || product.variants.length > 0 || product.priceTiers.length === 0) return [];
+
+    const tiers = [...product.priceTiers].sort((a, b) => a.minQty - b.minQty);
+    const current = product.priceTiers.length ? activeTier(product, this.totalPieces()) : null;
+
+    const rows = [
+      {
+        label: this.range(1, tiers[0].minQty - 1),
+        price: product.price,
+        wholesale: false,
+        active: current === null,
+      },
+    ];
+
+    tiers.forEach((tier, index) => {
+      const next = tiers[index + 1];
+      rows.push({
+        label: this.range(tier.minQty, next ? next.minQty - 1 : null),
+        price: tier.price,
+        wholesale: true,
+        active: current?.minQty === tier.minQty,
+      });
+    });
+    return rows;
+  });
+
+  /** El aviso del siguiente escalón (solo cuando ya hay algo por agregar). */
+  protected readonly upcomingTier = computed(() => {
+    const product = this.product();
+    if (!product || product.variants.length > 0 || this.piecesToAdd() === 0) return null;
+
+    const next = nextTier(product, this.totalPieces());
+    return next ? { missing: next.minQty - this.totalPieces(), price: next.price } : null;
   });
 
   protected readonly canAdd = computed(() => {
@@ -92,8 +132,14 @@ export class ProductDetail {
   });
 
   protected pieceWord(count: number): string {
-    const noun = this.product()?.personalizationType === 'per_character' ? 'tecla' : 'pieza';
-    return count === 1 ? noun : `${noun}s`;
+    return count === 1 ? this.noun() : `${this.noun()}s`;
+  }
+
+  /** "1 a 19 piezas", "20 piezas" o "50 o más piezas". */
+  private range(from: number, to: number | null): string {
+    if (to === null) return `${from} o más ${this.noun()}s`;
+    if (from === to) return `${from} ${this.pieceWord(from)}`;
+    return `${from} a ${to} ${this.noun()}s`;
   }
 
   protected selectVariant(id: string): void {

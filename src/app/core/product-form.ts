@@ -2,11 +2,19 @@ import { PersonalizationType, ProductStatus } from '../models/product';
 import { normalizeText } from './text';
 
 export const MAX_VARIANTS = 12;
+export const MAX_TIERS = 6;
 
 /** Una presentación dentro del formulario (el precio se guarda como texto). */
 export interface VariantForm {
   id: string;
   name: string;
+  price: string;
+}
+
+/** Un escalón de precio por cantidad dentro del formulario (todo como texto). */
+export interface TierForm {
+  id: string;
+  minQty: string;
   price: string;
 }
 
@@ -17,6 +25,12 @@ export interface ProductVariantRow {
   price: number;
 }
 
+/** Un escalón tal como se guarda en la base de datos. */
+export interface ProductTierRow {
+  min_qty: number;
+  price: number;
+}
+
 /** Valores del formulario. Los números se guardan como texto para poder dejarlos vacíos. */
 export interface ProductForm {
   name: string;
@@ -24,8 +38,7 @@ export interface ProductForm {
   categoryId: number | null;
   description: string;
   price: string;
-  wholesalePrice: string;
-  wholesaleMinQty: string;
+  tiers: TierForm[];
   stock: string;
   status: ProductStatus;
   featured: boolean;
@@ -46,6 +59,7 @@ export interface ProductDetailRow {
   price: number | string;
   wholesale_price: number | string | null;
   wholesale_min_qty: number | null;
+  price_tiers: ProductTierRow[] | null;
   stock: number;
   status: ProductStatus;
   is_featured: boolean;
@@ -58,8 +72,8 @@ export interface ProductDetailRow {
 }
 
 export const PRODUCT_DETAIL_COLUMNS =
-  'name, slug, category_id, description, price, wholesale_price, wholesale_min_qty, stock, ' +
-  'status, is_featured, is_active, colors, personalization_type, personalization_label, ' +
+  'name, slug, category_id, description, price, wholesale_price, wholesale_min_qty, price_tiers, ' +
+  'stock, status, is_featured, is_active, colors, personalization_type, personalization_label, ' +
   'personalization_max_length, variants';
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -81,6 +95,10 @@ export function emptyVariant(): VariantForm {
   return { id: newVariantId(), name: '', price: '' };
 }
 
+export function emptyTier(): TierForm {
+  return { id: newVariantId(), minQty: '', price: '' };
+}
+
 export function emptyProductForm(): ProductForm {
   return {
     name: '',
@@ -88,8 +106,7 @@ export function emptyProductForm(): ProductForm {
     categoryId: null,
     description: '',
     price: '',
-    wholesalePrice: '',
-    wholesaleMinQty: '',
+    tiers: [],
     stock: '0',
     status: 'disponible',
     featured: false,
@@ -125,6 +142,13 @@ function parseInteger(value: string): number | null {
 
 function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** Escalones ya convertidos a números y ordenados de menor a mayor cantidad. */
+function parsedTiers(form: ProductForm): { qty: number | null; price: number | null }[] {
+  return form.tiers
+    .map((tier) => ({ qty: parseInteger(tier.minQty), price: parseNumber(tier.price) }))
+    .sort((a, b) => (a.qty ?? Number.MAX_SAFE_INTEGER) - (b.qty ?? Number.MAX_SAFE_INTEGER));
 }
 
 /** Devuelve un mensaje por cada campo con problema. Vacío = todo correcto. */
@@ -174,21 +198,34 @@ export function validateProductForm(form: ProductForm): Record<string, string> {
       errors['price'] = 'Escribe un precio válido (0 o más).';
     }
 
-    const hasWholesalePrice = form.wholesalePrice.trim() !== '';
-    const hasWholesaleQty = form.wholesaleMinQty.trim() !== '';
-    if (hasWholesalePrice !== hasWholesaleQty) {
-      errors['wholesale'] =
-        'Para el mayoreo completa el precio y la cantidad mínima, o deja los dos vacíos.';
-    } else if (hasWholesalePrice) {
-      const wholesalePrice = parseNumber(form.wholesalePrice);
-      const wholesaleQty = parseInteger(form.wholesaleMinQty);
+    if (form.tiers.length > MAX_TIERS) {
+      errors['tiers'] = `Puedes tener hasta ${MAX_TIERS} precios por cantidad.`;
+    } else if (form.tiers.length > 0) {
+      const tiers = parsedTiers(form);
 
-      if (wholesalePrice === null || wholesalePrice < 0) {
-        errors['wholesale'] = 'El precio de mayoreo no es válido.';
-      } else if (price !== null && wholesalePrice >= price) {
-        errors['wholesale'] = 'El precio de mayoreo debe ser menor que el precio normal.';
-      } else if (wholesaleQty === null || wholesaleQty < 2) {
-        errors['wholesale'] = 'La cantidad mínima de mayoreo debe ser un número entero de 2 o más.';
+      if (tiers.some((tier) => tier.qty === null || tier.qty < 2 || tier.price === null || tier.price < 0)) {
+        errors['tiers'] =
+          'Cada precio por cantidad necesita una cantidad entera de 2 o más y un precio válido.';
+      } else {
+        let previousQty = 1;
+        let previousPrice = price !== null && price >= 0 ? price : Number.POSITIVE_INFINITY;
+
+        for (const tier of tiers) {
+          const qty = tier.qty as number;
+          const tierPrice = tier.price as number;
+
+          if (qty <= previousQty) {
+            errors['tiers'] = 'Las cantidades no se pueden repetir.';
+            break;
+          }
+          if (tierPrice >= previousPrice) {
+            errors['tiers'] =
+              'A mayor cantidad, el precio debe ser menor (y menor que el precio normal).';
+            break;
+          }
+          previousQty = qty;
+          previousPrice = tierPrice;
+        }
       }
     }
 
@@ -229,9 +266,12 @@ export function toPayload(form: ProductForm) {
     ? Math.min(...variants.map((variant) => variant.price))
     : roundMoney(parseNumber(form.price) ?? 0);
 
-  const wholesalePrice = parseNumber(form.wholesalePrice);
-  const hasWholesale =
-    !usesVariants && form.wholesalePrice.trim() !== '' && form.wholesaleMinQty.trim() !== '';
+  const tiers: ProductTierRow[] = usesVariants
+    ? []
+    : parsedTiers(form).map((tier) => ({
+        min_qty: tier.qty ?? 0,
+        price: roundMoney(tier.price ?? 0),
+      }));
   const customized = !usesVariants && form.personalizationType !== 'none';
 
   return {
@@ -240,8 +280,10 @@ export function toPayload(form: ProductForm) {
     category_id: form.categoryId,
     description: form.description.trim(),
     price,
-    wholesale_price: hasWholesale && wholesalePrice !== null ? roundMoney(wholesalePrice) : null,
-    wholesale_min_qty: hasWholesale ? parseInteger(form.wholesaleMinQty) : null,
+    price_tiers: tiers.length > 0 ? tiers : null,
+    // Estas dos columnas antiguas se mantienen iguales al primer escalón, por compatibilidad.
+    wholesale_price: tiers.length > 0 ? tiers[0].price : null,
+    wholesale_min_qty: tiers.length > 0 ? tiers[0].min_qty : null,
     stock: parseInteger(form.stock) ?? 0,
     status: form.status,
     is_featured: form.featured,
@@ -255,14 +297,24 @@ export function toPayload(form: ProductForm) {
 }
 
 export function formFromRow(row: ProductDetailRow): ProductForm {
+  // Si el producto es anterior a los escalones, se toma su mayoreo de siempre como primer escalón.
+  const tierRows: ProductTierRow[] =
+    row.price_tiers ??
+    (row.wholesale_price !== null && row.wholesale_min_qty !== null
+      ? [{ min_qty: row.wholesale_min_qty, price: Number(row.wholesale_price) }]
+      : []);
+
   return {
     name: row.name,
     slug: row.slug,
     categoryId: row.category_id,
     description: row.description,
     price: String(row.price),
-    wholesalePrice: row.wholesale_price === null ? '' : String(row.wholesale_price),
-    wholesaleMinQty: row.wholesale_min_qty === null ? '' : String(row.wholesale_min_qty),
+    tiers: tierRows.map((tier) => ({
+      id: newVariantId(),
+      minQty: String(tier.min_qty),
+      price: String(tier.price),
+    })),
     stock: String(row.stock),
     status: row.status,
     featured: row.is_featured,

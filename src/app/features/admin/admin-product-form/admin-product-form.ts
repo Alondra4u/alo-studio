@@ -6,6 +6,7 @@ import { flattenCategories } from '../../../core/category-tree';
 import { ImageError, blobToDataUrl, prepareProductImage } from '../../../core/image-resize';
 import {
   ProductForm,
+  TierForm,
   VariantForm,
   emptyProductForm,
   emptyVariant,
@@ -21,19 +22,18 @@ import {
 } from '../../../models/product';
 import { SmartImage } from '../../../shared/smart-image/smart-image';
 import { VariantsEditor } from './variants-editor/variants-editor';
+import { TiersEditor } from './tiers-editor/tiers-editor';
 
 type TextField =
   | 'description'
   | 'price'
-  | 'wholesalePrice'
-  | 'wholesaleMinQty'
   | 'stock'
   | 'personalizationLabel'
   | 'personalizationMaxLength';
 
 @Component({
   selector: 'app-admin-product-form',
-  imports: [RouterLink, SmartImage, VariantsEditor],
+    imports: [RouterLink, SmartImage, VariantsEditor, TiersEditor],
   templateUrl: './admin-product-form.html',
   styleUrl: './admin-product-form.css',
 })
@@ -201,6 +201,9 @@ export class AdminProductForm implements OnInit {
 
   protected onVariantsChange(variants: VariantForm[]): void {
     this.patch('variants', variants);
+  }
+    protected onTiersChange(tiers: TierForm[]): void {
+    this.patch('tiers', tiers);
   }
 
   // --- Colores ---

@@ -3,7 +3,7 @@ import { CartItem, CartLine } from '../models/cart';
 import { Product } from '../models/product';
 import { CatalogService } from './catalog.service';
 import { cartLineKey, countKeys, normalizeCustomText } from './customization';
-import { getAppliedPrice, piecesToWholesale } from './pricing';
+import { getAppliedPrice, nextTier, piecesToWholesale } from './pricing';
 import { clampQuantity } from './quantity';
 
 const STORAGE_KEY = 'alo-studio-cart-v2';
@@ -71,6 +71,7 @@ export class CartService {
           subtotal: unitPrice * draft.pieces,
           savings: 0,
           piecesToWholesale: 0,
+          nextTierPrice: null,
         };
       }
 
@@ -90,6 +91,7 @@ export class CartService {
         subtotal: unitPrice * draft.pieces,
         savings: (draft.product.price - unitPrice) * draft.pieces,
         piecesToWholesale: piecesToWholesale(draft.product, productPieces),
+        nextTierPrice: nextTier(draft.product, productPieces)?.price ?? null,
       };
     });
   });
